@@ -58,7 +58,7 @@ h1 small{display:block;font-size:11px;letter-spacing:.3em;color:var(--ink2);font
   background:rgba(39,65,86,.08); border-bottom:1px solid var(--line); font-size:13px;
 }
 #profileBar label{color:var(--ink2);letter-spacing:.08em}
-#profileBar select{flex:1;min-width:0;padding:9px 8px;min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
+#profileBar select{flex:1;min-width:0;padding:9px 8px;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--card)}
 /* ---------- main ---------- */
 main{flex:1 1 auto; overflow-y:auto; overflow-x:hidden; padding:14px 14px 22px; scroll-behavior:smooth}
 .screen{display:none;animation:fadein .25s ease}
@@ -136,6 +136,9 @@ p{line-height:1.75;margin:6px 0}
   width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fffdf6;
 }
 .field textarea{min-height:74px;resize:vertical;line-height:1.6}
+.field input,.field select{min-height:44px}
+.stroke-row input[type=number]{min-height:44px}
+details.zukan summary{min-height:44px}
 .stroke-list{margin:6px 0 2px}
 .stroke-row{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .stroke-char{font-size:22px;width:36px;text-align:center;color:var(--ai);flex:0 0 auto}
@@ -199,7 +202,7 @@ p{line-height:1.75;margin:6px 0}
 .saved-item .s-head{display:flex;justify-content:space-between;gap:8px;font-size:14px}
 .saved-item .s-head b{color:var(--ai)}
 .saved-item .s-body{font-size:13px;color:var(--ink2);line-height:1.65;margin-top:3px;white-space:pre-wrap}
-.mini-btn{border:1px solid var(--line);background:#fff8e8;border-radius:999px;padding:8px 14px;font-size:13px;min-height:40px}
+.mini-btn{border:1px solid var(--line);background:#fff8e8;border-radius:999px;padding:8px 14px;font-size:13px;min-height:44px}
 .profile-item{display:flex;align-items:center;gap:8px;border-bottom:1px dashed var(--line);padding:9px 2px;font-size:14px}
 .profile-item .p-main{flex:1;min-width:0}
 .profile-item .p-sub{font-size:12px;color:var(--ink2)}
@@ -234,13 +237,49 @@ nav button.on .n-icon{color:var(--aka)}
   animation:sheetup .25s ease;
 }
 @keyframes sheetup{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
-.sheet-close{float:right;border:1px solid var(--line);background:#fff8e8;border-radius:999px;width:42px;height:42px;font-size:17px}
+.sheet-close{float:right;border:1px solid var(--line);background:#fff8e8;border-radius:999px;width:44px;height:44px;font-size:17px}
 #toast{
   position:absolute;left:50%;bottom:86px;transform:translateX(-50%) translateY(16px);z-index:40;
   background:var(--ai2);color:#fdf3d8;padding:10px 18px;border-radius:999px;font-size:13.5px;
   opacity:0;pointer-events:none;transition:all .25s ease;max-width:88%;text-align:center;
 }
 #toast.show{opacity:1;transform:translateX(-50%)}
+/* フォーカス表示（キーボード・スイッチ操作でも現在地が分かるように） */
+:focus-visible{outline:3px solid var(--ai);outline-offset:2px;border-radius:6px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+/* 文字サイズ設定（大きめ） */
+body.font-large{font-size:17px}
+body.font-large .speech{font-size:16.5px;line-height:1.85}
+body.font-large .small{font-size:14.5px}
+body.font-large p{font-size:16px}
+body.font-large .btn{font-size:16.5px}
+body.font-large .detail-box{font-size:15.5px}
+body.font-large .grounds li{font-size:15px}
+body.font-large .method .m-name{font-size:15px}
+body.font-large .method .m-sub{font-size:12.5px}
+body.font-large nav button{font-size:12.5px}
+body.font-large .saved-item .s-body{font-size:14.5px}
+body.font-large .notice{font-size:14.5px}
+body.font-large h2{font-size:19px}
+body.font-large h3{font-size:16.5px}
+/* コンの季節の小物バッジ */
+.kon-face{position:relative}
+.season-badge{position:absolute;top:-4px;right:-6px;background:var(--aka);color:#fff8ec;
+  font-size:11px;letter-spacing:.08em;padding:2px 8px;border-radius:999px;
+  border:1.5px solid #fff8ec;box-shadow:0 2px 6px rgba(60,40,15,.3);white-space:nowrap}
+/* 追い風度の履歴グラフ */
+.history-graph{display:flex;align-items:flex-end;gap:4px;height:84px;margin:10px 2px 2px}
+.history-graph .h-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.history-graph .h-bar i{display:block;width:100%;max-width:22px;border-radius:5px 5px 0 0;
+  background:linear-gradient(180deg,var(--kin2),var(--aka));min-height:5px}
+.history-graph .h-bar.today i{background:linear-gradient(180deg,#c8452f,var(--aka2));outline:1.5px solid var(--aka2)}
+.history-graph .h-bar span{font-size:10.5px;color:var(--ink2);margin-top:3px;white-space:nowrap}
+.history-graph .h-bar b{font-size:10.5px;color:var(--aka2)}
+/* 初回案内 */
+.onboard-steps{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}
+.onboard-steps i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.onboard-steps i.on{background:var(--aka)}
+.onboard-title{font-size:19px;letter-spacing:.1em;color:var(--ai);text-align:center;margin:8px 0 4px}
 @media (max-width:380px){
   .grid{grid-template-columns:repeat(3,1fr)}
   .kon-face{flex-basis:74px;width:74px}
@@ -265,12 +304,12 @@ nav button.on .n-icon{color:var(--aka)}
   <div id="profileBar">
     <label for="profileSelect">占う相手</label>
     <select id="profileSelect"></select>
-    <button class="mini-btn" id="gotoProfiles" type="button">登録</button>
+    <button class="mini-btn" id="gotoProfiles" type="button" aria-label="プロフィールを登録・編集する">登録</button>
   </div>
   <main id="main"></main>
-  <nav id="bottomNav"></nav>
-  <div id="overlay"><div id="sheet"></div></div>
-  <div id="toast" role="status"></div>
+  <nav id="bottomNav" aria-label="画面の切り替え"></nav>
+  <div id="overlay"><div id="sheet" role="dialog" aria-modal="true" aria-label="占いの結果と案内"></div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <script>
 "use strict";
@@ -285,7 +324,7 @@ const EDITION = "free";
 const IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "1.9.0";
+const APP_VERSION = "2.0.0";
 const LS_KEY = "uranai-zenbuiri-v1";
 
 /* ---------------- 基本ユーティリティ ---------------- */
@@ -324,8 +363,11 @@ const PREFECTURES=[
 const defaultState = () => ({
   profiles:[{id:"p1",name:"",familyName:"",givenName:"",birth:"2000-01-01",birthTime:"",gender:"",birthPlace:"",strokeOverrides:{}}],
   activeProfileId:"p1",
-  settings:{drawMode:"manual"},           // "manual"=自分で選ぶ / "auto"=自動処理
+  settings:{drawMode:"manual",fontSize:"normal",onboarded:false},
+                                           // drawMode: "manual"=自分で選ぶ / "auto"=自動処理
+                                           // fontSize: "normal" / "large"、onboarded: 初回案内を見たか
   saved:[],                                // 仮保存（同日・同占術・同相手は上書き）
+  history:{},                              // 追い風度の履歴 {profileId:{日付:スコア}} 端末内のみ
   lastScreen:"home"
 });
 let state = loadState();
@@ -342,14 +384,73 @@ function loadState(){
       p.familyName=String(p.familyName||"").trim(); p.givenName=String(p.givenName||"").trim();
       if(p.familyName||p.givenName) p.name=p.familyName+p.givenName; });
     if(!s.profiles.some(p=>p.id===s.activeProfileId)) s.activeProfileId=s.profiles[0].id;
+    const rawOnboarded = (s.settings && typeof s.settings==="object") ? s.settings.onboarded : undefined;
     s.settings = Object.assign({}, d.settings, s.settings||{});
+    // 既存利用者（保存データがある人）には初回案内を出さない
+    if(rawOnboarded===undefined) s.settings.onboarded=true;
+    if(s.settings.fontSize!=="large") s.settings.fontSize="normal";
     if(!Array.isArray(s.saved)) s.saved=[];
+    s.history = sanitizeHistory(s.history);
     return s;
   }catch(e){ return defaultState(); }
 }
 function persist(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
 function activeProfile(){ return state.profiles.find(p=>p.id===state.activeProfileId) || state.profiles[0]; }
 function profileLabel(p){ return (p.name&&p.name.trim()) ? p.name.trim() : "名前未登録（"+p.birth+"生まれ）"; }
+/* 追い風度の履歴：今日の運勢を日ごとに端末内へ記録する（同日は上書き、90日分まで） */
+function sanitizeHistory(h){
+  const out={};
+  if(h&&typeof h==="object"&&!Array.isArray(h)){
+    for(const [pid,days] of Object.entries(h)){
+      if(!days||typeof days!=="object"||Array.isArray(days)) continue;
+      const clean={};
+      for(const [dk,score] of Object.entries(days)){
+        const n=Math.round(Number(score));
+        if(parseDateKey(dk)&&Number.isFinite(n)&&n>=0&&n<=100) clean[dk]=n;
+      }
+      const keys=Object.keys(clean).sort();
+      keys.slice(0,Math.max(0,keys.length-90)).forEach(k=>delete clean[k]);
+      if(Object.keys(clean).length) out[pid]=clean;
+    }
+  }
+  return out;
+}
+function recordTodayHistory(profile,score,date){
+  if(!profile||!profile.id) return false;
+  const dk=dateKey(date||new Date());
+  if(!state.history||typeof state.history!=="object") state.history={};
+  if(!state.history[profile.id]) state.history[profile.id]={};
+  const days=state.history[profile.id];
+  const changed=days[dk]!==score;
+  days[dk]=score;
+  const keys=Object.keys(days).sort();
+  keys.slice(0,Math.max(0,keys.length-90)).forEach(k=>delete days[k]);
+  if(changed) persist();
+  return changed;
+}
+function historySeries(profileId,days){
+  const src=(state.history&&state.history[profileId])||{};
+  return Object.keys(src).sort().slice(-(days||14))
+    .map(dk=>({date:dk,score:src[dk]}));
+}
+function historyHTML(profile){
+  const series=historySeries(profile.id,14);
+  if(!series.length) return "";
+  const avg=Math.round(series.reduce((a,x)=>a+x.score,0)/series.length);
+  const bars=series.map(x=>{
+    const d=parseDateKey(x.date);
+    const label=(d.getMonth()+1)+"/"+d.getDate();
+    const isToday=x.date===todayKey();
+    return '<div class="h-bar'+(isToday?" today":"")+'" title="'+esc(jpDate(x.date))+' 追い風度 '+x.score+'">'+
+      '<b>'+x.score+'</b><i style="height:'+Math.max(6,Math.round(x.score*0.55))+'px"></i><span>'+label+'</span></div>';
+  }).join("");
+  const note=series.length<2
+    ? "今日から記録を始めたわ。明日も開くと、風の移り変わりが見えてくるのよ。"
+    : "直近"+series.length+"日の平均は "+avg+"。波があるのが自然よ、一日で一喜一憂しないでね。";
+  return '<div class="card"><h3 style="margin-top:0">追い風度の移り変わり</h3>'+
+    '<div class="history-graph" role="img" aria-label="直近'+series.length+'日の追い風度の推移。平均'+avg+'">'+bars+'</div>'+
+    '<p class="small">'+note+'</p></div>';
+}
 
 /* ---------------- テーマとコンの言葉 ---------------- */
 const THEMES = {
@@ -493,8 +594,38 @@ const KON_SVG = `
   <rect x="46" y="112" width="28" height="8" rx="2" fill="#b7372a"/>
   <circle cx="60" cy="84" r="4" fill="#c19a3d"/>
 </svg>`;
+/* コンの季節感：月と行事で小物バッジと一言が少し変わる（やりすぎない程度に） */
+function seasonalInfo(date){
+  const d=date||new Date(), m=d.getMonth()+1, day=d.getDate();
+  const table=[
+    [1,1,7,"正月","明けましておめでとう。今年もコンがあーたの風を読むわよ。"],
+    [1,8,31,"寒中","寒さが身にしみる頃ね。温かくして過ごしなさい。"],
+    [2,1,3,"節分","節分ね。豆まきで悪い気を払って、福を呼び込みましょう。"],
+    [2,4,28,"梅","梅の香りがし始める頃よ。春はもうすぐそこね。"],
+    [3,1,3,"ひな祭り","ひな祭りね。桃の花みたいに、あーたの笑顔も咲かせてちょうだい。"],
+    [3,4,31,"桜","桜の頃ね。花の命は短いから、今日を大事にしなさい。"],
+    [4,1,30,"春風","春風が心地いい頃よ。新しいことを始めるのに向いているわ。"],
+    [5,1,31,"新緑","新緑がまぶしい頃ね。あーたの芽も伸びていく時期よ。"],
+    [6,1,30,"梅雨","梅雨の頃ね。雨の日は、静かに整える日にしなさい。"],
+    [7,1,7,"七夕","七夕ね。願いごとは、声に出すと星に届きやすいのよ。"],
+    [7,8,31,"夏祭り","夏祭りの季節ね。夜風に当たりながら、少し羽を伸ばしなさい。"],
+    [8,1,31,"盛夏","暑さの盛りよ。水分と休息を、占いより先に大事にしてね。"],
+    [9,1,30,"月見","月がきれいな頃ね。今夜は空を見上げてみなさい。"],
+    [10,1,30,"秋晴れ","秋晴れの頃よ。実りの季節、あーたの成果も色づくわ。"],
+    [10,31,31,"ハロウィン","ハロウィンね。狐のコンも、今日は少し化かし上手よ。"],
+    [11,1,30,"紅葉","紅葉の頃ね。色づく葉みたいに、あーたの一年も深まっているわ。"],
+    [12,1,24,"師走","師走ね。忙しいときほど、深呼吸を忘れないでちょうだい。"],
+    [12,25,25,"聖夜","聖夜ね。あーたに、静かで温かい時間が訪れますように。"],
+    [12,26,31,"年末","年の瀬ね。今年のあーた、よく頑張ったわ。締めくくりを丁寧にね。"]
+  ];
+  for(const row of table)
+    if(m===row[0]&&day>=row[1]&&day<=row[2]) return {badge:row[3],line:row[4]};
+  return {badge:"",line:""};
+}
 function konBlock(text){
-  return '<div class="kon-wrap"><div class="kon-face">'+KON_SVG+'</div>'+
+  const season=seasonalInfo(new Date());
+  const badge=season.badge?'<span class="season-badge" aria-label="季節の小物：'+esc(season.badge)+'">'+esc(season.badge)+'</span>':"";
+  return '<div class="kon-wrap"><div class="kon-face">'+KON_SVG+badge+'</div>'+
     '<div class="speech"><span class="who">狐占い師 コン</span>'+esc(text)+'</div></div>';
 }
 let toastTimer=null;
@@ -1032,7 +1163,9 @@ const STROKE_DICT={"一":1,"二":2,"三":3,"山":3,"川":3,"田":5,"中":4,"大"
    "穏":16,"静":16,"寧":14,"泰":10,"豊":13,"富":12,"貴":12,"宝":8,"財":10,"栄":9,"盛":11,"繁":17,
    "永":5,"久":3,"長":8,"恒":9,"常":11,"素":10,"純":10,"澄":15,"恋":10,"情":11,"慈":13,"恩":10,
    "悟":10,"覚":12,"研":9,"究":7,"論":15,"毅":15,"壮":6,"士":3,"志":7,"忍":7,"耐":9,"耀":20,"暁":12,
-   "咲":9,"良":7,"咲":9,"凜":15,"遥":12,"遼":15,"颯":14,"蒼":13,"碧":14,"翠":14,"瑠":14,"璃":15,"澪":16,"汐":6,"渚":12,"湊":12,"颯":14,"斎":11,"斉":8,"邊":18,"濱":17,"淺":11,"廣":15,"国":8,"國":11,"榮":14,"櫻":21,"龜":16,"佐":7};
+   "咲":9,"良":7,"凜":15,"遥":12,"遼":15,"颯":14,"蒼":13,"碧":14,"翠":14,"瑠":14,"璃":15,"澪":16,"汐":6,"渚":12,"湊":12,"斎":11,"斉":8,"邊":18,"濱":17,"淺":11,"廣":15,"国":8,"國":11,"榮":14,"櫻":21,"龜":16,"齋":21,"齊":14,
+   "阿":8,"部":11,"浦":10,"近":7,"遠":13,"青":8,"柴":10,"宮":10,"酒":10,"工":3,"横":15,"増":14,"塚":12,"菅":11,"保":9,"新":13,"古":5,"市":5,"坂":7,"間":12,"尾":7,"丸":3,"寺":6,"辻":5,"栗":10,"堀":11,"片":4,"早":6,"荒":9,"河":8,"今":4,
+   "悠":11,"蓮":13,"斗":4,"依":8,"莉":10,"律":9,"陸":11,"向":6,"暖":13,"柚":9,"乃":2,"圭":6,"吾":7,"啓":11,"暉":13,"晟":10,"伶":7,"怜":8,"晏":10,"柊":9,"椋":12};
 function baseStroke(ch){
   // 画数の簡易推定：常用漢字の一部は辞書、それ以外は文字コードからの近似
   if(STROKE_DICT[ch]!=null) return {strokes:STROKE_DICT[ch],source:"dict"};
@@ -1200,8 +1333,12 @@ function tarotResult(picks){
   const comboLine=revCount===0?"3枚とも正位置。流れは素直で、進むほど道が開ける並びよ。":
     revCount===3?"3枚とも逆位置。いまは内側を整える時期。焦らず、見直しから始めてね。":
     "正位置と逆位置が混ざる並び。進めるところと、整えるところを見分けるのが鍵よ。";
-  const detail=cards.map(c=>c.pos+"（"+c.posMean+"）：「"+c.name+"」"+(c.rev?"（逆位置）":"（正位置）")+" ― "+c.mean+
-    (c.rev?"。少し滞りがあるけれど、裏を返せば見直しの合図よ。":"。素直に受け取っていい流れよ。")).join("\n")+
+  const posClose=[
+    ["ここまで来た道のりが、いまのあーたを支えているわ。","過去の滞りは、もう手放していい荷物よ。"],
+    ["いまの中心はここよ。素直に受け取っていい流れね。","少し滞っているけれど、裏を返せば見直しの合図よ。"],
+    ["この先の流れは、今日の選び方でいくらでも育てられるわ。","未来の滞りは警告じゃなく、整える場所を教えてくれるのよ。"]];
+  const detail=cards.map((c,i)=>c.pos+"（"+c.posMean+"）：「"+c.name+"」"+(c.rev?"（逆位置）":"（正位置）")+" ― "+c.mean+
+    "。"+(posClose[i]?posClose[i][c.rev?1:0]:"")).join("\n")+
     "\n並びの読み："+comboLine;
   const body=konSay("引いたのは"+cards.map(c=>c.pos+"に「"+c.name+"」").join("、")+"よ。"+
     "いまの中心は「"+main.mean+"」"+(main.rev?"。少し滞っているけれど、焦らなければ流れは戻るわ。":"。素直に進んでいい流れよ。")+
@@ -1218,17 +1355,22 @@ function omikujiResult(o){
   const score={"大吉":95,"中吉":84,"小吉":74,"吉":68,"末吉":58,"凶":40}[o.level];
   const surprise=o.level==="大吉"?"あらまあ、大吉よ！ ":"";
   const body=surprise+konSay("おみくじは「"+o.level+"」。"+OMIKUJI_WORDS[o.level]+
-    (o.level==="凶"?"凶は終わりじゃなくて、整え直しの合図よ。落ち込まないで。":THEMES[o.theme].line));
+    (o.level==="凶"?"凶は終わりじゃなくて、整え直しの合図よ。落ち込まないで。":THEMES[o.theme].line)+
+    "今日のラッキーカラーは"+lucky[0]+"、お守りは"+lucky[1]+"よ。");
   return makeResult("omikuji","おみくじ",o.level,score,o.theme,OMIKUJI_WORDS[o.level],body,cats);
 }
 function runeResult(pk){
   const r=RUNES[pk.i]; const score=scoreFromSeed("rune"+pk.i+todayKey()+Math.random(),64);
   const aett=["第一の組（豊かさと始まりの組）","第二の組（試練と守りの組）","第三の組（人と社会の組）"][Math.floor(pk.i/8)];
   const body=konSay("ルーンは「"+r[0]+"」。"+r[1]+"を表す石よ。"+RUNE_ADVICE[pk.i]+themeLine(r[2],"rune"+pk.i));
+  const aettMean=["豊かさと始まりの組の石は、育てる力と巡りの始まりを教えてくれるわ。",
+    "試練と守りの組の石は、困難の中で自分を守る知恵を教えてくれるわ。",
+    "人と社会の組の石は、人との結びつきの中で生きる知恵を教えてくれるわ。"][Math.floor(pk.i/8)];
   return makeResult("rune","ルーン","「"+r[0]+"」の石",score,r[2],r[1],body,
     "ルーン文字の意味："+r[1]+
-    "\n属する組："+aett+
+    "\n属する組："+aett+" ― "+aettMean+
     "\nコンの読み："+RUNE_ADVICE[pk.i]+
+    "\n石との付き合い方：「"+r[0]+"」の"+r[1]+"を、今日のあーたの合言葉にしなさい。迷ったときに思い出すだけで、進む方向が定まるわ。"+
     "\n今日の実践："+themeAction(r[2],"rune"+pk.i));
 }
 function ekiResult(pk){
@@ -1239,7 +1381,7 @@ function ekiResult(pk){
     hexagramReading(name)+themeLine(theme,"eki"+pk.hex));
   return makeResult("eki","易占",name,score,theme,"流れを読む卦",body,
     "上卦："+t.upper+"／下卦："+t.lower+
-    "\n卦の読み："+hexagramReading(name)+
+    "\n卦の構え：外は"+t.upper+"、内は"+t.lower+"。外の流れに合わせつつ、内の土台を崩さないのがこの卦の要よ。"+
     "\n内側の構え（下卦）："+TRIGRAM_NATURE[t.lower]+"心持ちが土台になるわ"+
     "\n外への出方（上卦）："+TRIGRAM_NATURE[t.upper]+"振る舞いが流れに合うわ"+
     "\n構え方：卦は断定じゃなく、流れへの構え方を示すものよ。今日の行動指針と合わせて受け取ってね");
@@ -1300,7 +1442,7 @@ function kyuseiResult(p){
     "\nラッキーカラーの目安："+({"水":"黒・青","土":"黄・茶","木":"緑","金":"白・金","火":"赤・紫"}[myElem])+
     "（本命星の"+myElem+"の気の色よ。身につけると自分の色を出しやすくなるわ）"+
     "\n星の活かし方："+KYUSEI[hm-1]+"は"+KYUSEI_MEAN[hm-1]+
-    "。その性質を出す場面では、あーたの持ち味が自然に伝わるわ。今年は"+rel+
+    "。その性質を出す場面では、あーたの持ち味が自然に伝わるわ。"+(rel.startsWith("今年は")?rel:"今年は"+rel)+
     "\n今年の過ごし方：中心星"+KYUSEI[ys-1]+"の年は、"+({"水":"静かに蓄えて、流れを読むのが吉の年よ。急がず、深く潜る時期にしなさい。",
       "土":"土台を固めるのが吉の年よ。住まいや仕事の基盤を整えると、来年以降が楽になるわ。",
       "木":"伸びるのが吉の年よ。新しい学びや挑戦の種をまくのに向いているわ。",
@@ -2462,13 +2604,16 @@ const NAV = IS_FREE
   ? [["home","☀","今日"],["methods","✦","占う"],["zukan","巻","図鑑"],["settings","⚙","設定"]]
   : [["home","☀","今日"],["methods","✦","占う"],["question","？","質問"],["calendar","暦","運勢暦"],
      ["compat","♥","相性"],["saved","札","仮保存"],["settings","⚙","設定"]];
-function greeting(){
-  const h=new Date().getHours();
-  if(h<5) return "あら、こんな時間まで起きているの？無理は禁物よ。";
-  if(h<11) return "あら、おはよう。今日もコンが読んであげるわ。";
-  if(h<17) return "あら、いらっしゃい。今日の流れを見てみましょう。";
-  if(h<22) return "あら、こんばんは。今日一日、どうだった？";
-  return "あら、夜更かしさんね。静かに今日を振り返りましょう。";
+function greeting(date){
+  const now=date||new Date(), h=now.getHours();
+  let base;
+  if(h<5) base="あら、こんな時間まで起きているの？無理は禁物よ。";
+  else if(h<11) base="あら、おはよう。今日もコンが読んであげるわ。";
+  else if(h<17) base="あら、いらっしゃい。今日の流れを見てみましょう。";
+  else if(h<22) base="あら、こんばんは。今日一日、どうだった？";
+  else base="あら、夜更かしさんね。静かに今日を振り返りましょう。";
+  const season=seasonalInfo(now);
+  return season.line?base+" "+season.line:base;
 }
 function groundsHTML(parts){
   return '<ul class="grounds">'+parts.map(x=>
@@ -2477,8 +2622,8 @@ function groundsHTML(parts){
 function drawModeSegHTML(idPrefix){
   const mode=state.settings.drawMode;
   return '<div class="seg" role="group" aria-label="カードの引き方">'+
-    '<button type="button" data-drawmode="manual" class="'+(mode==="manual"?"on":"")+'">自分で選ぶ</button>'+
-    '<button type="button" data-drawmode="auto" class="'+(mode==="auto"?"on":"")+'">自動処理</button></div>';
+    '<button type="button" data-drawmode="manual" aria-pressed="'+(mode==="manual")+'" class="'+(mode==="manual"?"on":"")+'">自分で選ぶ</button>'+
+    '<button type="button" data-drawmode="auto" aria-pressed="'+(mode==="auto")+'" class="'+(mode==="auto"?"on":"")+'">自動処理</button></div>';
 }
 function bindDrawModeSeg(root){
   $$("[data-drawmode]",root).forEach(b=>b.onclick=()=>{
@@ -2488,6 +2633,7 @@ function bindDrawModeSeg(root){
 }
 function screenHome(){
   const p=activeProfile(); const f=dailyFortune(p,new Date());
+  recordTodayHistory(p,f.score,new Date());
   let html=konBlock(greeting()+" "+konClose(f.score));
   html+='<button class="btn wide" id="goMatomete">まとめて占う'+(IS_FREE?'（3占術）':'（可能なもの全部）')+'</button>';
   html+='<div class="card score-hero"><div class="score-label">今日の追い風度</div>'+
@@ -2498,6 +2644,7 @@ function screenHome(){
     '<div class="action-box"><b>行動指針</b><br>'+esc(themeAction(f.theme,"home"+todayKey()))+'</div>'+
     '<h3>今日の運勢の根拠（命術7件）</h3>'+groundsHTML(f.parts)+
     '<button class="btn sub wide" id="shareToday">今日の運勢を画像で保存・共有</button></div>';
+  html+=historyHTML(p);
   if(!IS_FREE){
     html+='<div class="btnrow"><button class="btn sub" id="goQuestion">質問占い</button>'+
       '<button class="btn sub" id="goCalendar">指定日・月間・年間</button></div>';
@@ -2537,7 +2684,8 @@ function screenMethods(){
   }
   html+='<div class="grid">'+METHODS.map(m=>{
     const locked=!methodAllowed(m.id);
-    return '<button type="button" class="method'+(locked?" locked":"")+'" data-method="'+m.id+'">'+
+    return '<button type="button" class="method'+(locked?" locked":"")+'" data-method="'+m.id+
+      '" aria-label="'+esc(m.name)+(locked?"（製品版で使えます）":"")+'">'+
       (locked?'<span class="lock">製品版</span>':"")+
       '<div class="m-icon">'+esc(m.icon)+'</div><div class="m-name">'+esc(m.name)+'</div>'+
       '<div class="m-sub">'+esc(m.sub)+'</div></button>';
@@ -2592,7 +2740,7 @@ function screenQuestion(){
   return '<h2>質問占い</h2>'+
    konBlock(konSay("聞きたいことを教えてちょうだい。タロット・易占・ルーンの三つを横断して読むわ。"))+
    '<div class="field"><label>テーマ</label><div class="chips" id="qThemes">'+
-   QUESTION_THEMES.map(t=>'<button type="button" class="chip'+(t===questionTheme?" on":"")+'" data-qtheme="'+t+'">'+t+'</button>').join("")+
+   QUESTION_THEMES.map(t=>'<button type="button" class="chip'+(t===questionTheme?" on":"")+'" data-qtheme="'+t+'" aria-pressed="'+(t===questionTheme)+'">'+t+'</button>').join("")+
    '</div></div>'+
    '<div class="field"><label for="qText">聞きたいこと（任意）</label>'+
    '<textarea id="qText" placeholder="例：今の仕事を続けるか、転職を考えるか迷っています"></textarea></div>'+
@@ -2809,6 +2957,13 @@ function screenSettings(){
   html+='<div class="card"><h3 style="margin-top:0">カードの引き方（全占術共通）</h3>'+drawModeSegHTML()+
     '<p class="small">「自分で選ぶ」は裏向きのカード／札を並べてタップで選ぶ方式、'+
     '「自動処理」は自動で引く方式よ。設定は次回も覚えているわ。</p></div>';
+  const fontSize=state.settings.fontSize==="large"?"large":"normal";
+  html+='<div class="card"><h3 style="margin-top:0">表示</h3>'+
+    '<p class="small">文字の大きさ</p>'+
+    '<div class="seg" role="group" aria-label="文字の大きさ">'+
+    '<button type="button" data-fontsize="normal" aria-pressed="'+(fontSize==="normal")+'" class="'+(fontSize==="normal"?"on":"")+'">標準</button>'+
+    '<button type="button" data-fontsize="large" aria-pressed="'+(fontSize==="large")+'" class="'+(fontSize==="large"?"on":"")+'">大きめ</button></div>'+
+    '<button class="btn ghost wide" id="replayOnboarding">使い方の案内をもう一度見る</button></div>';
   html+='<div class="card"><h3 style="margin-top:0">プロフィール</h3>'+
     state.profiles.map(p=>'<div class="profile-item"><div class="p-main">'+esc(profileLabel(p))+
       '<div class="p-sub">'+esc(p.birth)+(p.birthTime?" "+esc(p.birthTime):"")+(p.birthPlace?"・"+esc(p.birthPlace):"")+'</div></div>'+
@@ -2862,6 +3017,12 @@ function profileFormHTML(p){
 }
 function bindSettings(){
   bindDrawModeSeg(document);
+  $$("[data-fontsize]").forEach(b=>b.onclick=()=>{
+    state.settings.fontSize=b.dataset.fontsize; persist(); applyFontSize(); render();
+    toast(b.dataset.fontsize==="large"?"文字を大きめにしたわ":"文字を標準に戻したわ");
+  });
+  const replay=$("#replayOnboarding");
+  if(replay) replay.onclick=()=>showOnboarding(0);
   const installBtn=$("#installApp");
   if(installBtn) installBtn.onclick=async ()=>{
     if(isStandalone()){ toast("もうホーム画面から開いているわよ"); return; }
@@ -2900,6 +3061,7 @@ function bindSettings(){
     openForm(state.profiles.find(p=>p.id===b.dataset.profileEdit)));
   $$("[data-profile-del]").forEach(b=>b.onclick=()=>{
     state.profiles=state.profiles.filter(p=>p.id!==b.dataset.profileDel);
+    if(state.history) delete state.history[b.dataset.profileDel];
     if(!state.profiles.some(p=>p.id===state.activeProfileId))
       state.activeProfileId=state.profiles[0].id;
     persist(); syncProfileBar(); render(); toast("削除したわ");
@@ -2923,6 +3085,11 @@ function bindSettings(){
         const s=data.state||data;
         if(!s||!Array.isArray(s.profiles)||!s.profiles.length) throw new Error("bad");
         state=Object.assign(defaultState(),s);
+        state.settings=Object.assign({},defaultState().settings,s.settings||{});
+        if(state.settings.fontSize!=="large") state.settings.fontSize="normal";
+        state.settings.onboarded=true;
+        state.history=sanitizeHistory(s.history);
+        if(!Array.isArray(state.saved)) state.saved=[];
         state.profiles.forEach(p=>{ p.strokeOverrides=sanitizeStrokeOverrides(p.strokeOverrides);
           if(p.gender!=="female"&&p.gender!=="male") p.gender="";
           if(!PREFECTURES.some(x=>x[0]===p.birthPlace)) p.birthPlace="";
@@ -2935,6 +3102,55 @@ function bindSettings(){
     };
     reader.readAsText(file);
   };
+}
+
+/* ---------------- 初回案内・表示設定 ---------------- */
+function shouldShowOnboarding(){ return !state.settings || state.settings.onboarded!==true; }
+function onboardingHTML(step){
+  const steps=[
+    {title:"コンの占い処へようこそ",
+     body:konSay("ここは15占術をまとめて読める占い処よ。まずはあーたのことを少しだけ教えてちょうだい。登録は端末の中だけ、外部には出ないわ。"),
+     main:"次へ",sub:"案内を飛ばす"},
+    {title:"プロフィールを登録してね",
+     body:konSay("名前と生年月日を登録すると、今日の運勢も各占術もあーた専用の読みになるの。出生時刻や出生地は、分かる範囲で大丈夫よ。"),
+     main:"登録する",sub:"あとで登録する"},
+    {title:"今日の運勢と、まとめて占う",
+     body:konSay("開くたびに今日の追い風度が出るわ。迷ったら「まとめて占う」を押してちょうだい。占術ぜんぶの共通テーマまで、コンがまとめて読んであげる。"),
+     main:"まとめて占う",sub:"今日の運勢を見る"}
+  ];
+  const s=steps[clamp(step,0,steps.length-1)];
+  const dots=steps.map((_,i)=>'<i class="'+(i===step?"on":"")+'"></i>').join("");
+  return '<button class="sheet-close" data-onboard-close aria-label="案内を閉じる">×</button>'+
+    '<div class="onboard-title">'+esc(s.title)+'</div>'+konBlock(s.body)+
+    '<div class="onboard-steps" aria-hidden="true">'+dots+'</div>'+
+    '<button class="btn wide" id="onboardMain">'+esc(s.main)+'</button>'+
+    '<button class="btn ghost wide" id="onboardSub">'+esc(s.sub)+'</button>';
+}
+function finishOnboarding(){
+  state.settings.onboarded=true; persist();
+}
+function showOnboarding(step){
+  openSheet(onboardingHTML(step));
+  const close=$("[data-onboard-close]",$("#sheet"));
+  if(close) close.onclick=()=>{ finishOnboarding(); closeSheet(); };
+  const main=$("#onboardMain"), sub=$("#onboardSub");
+  if(step===0){
+    if(main) main.onclick=()=>showOnboarding(1);
+    if(sub) sub.onclick=()=>{ finishOnboarding(); closeSheet(); };
+  }else if(step===1){
+    if(main) main.onclick=()=>{ finishOnboarding(); closeSheet(); goScreen("settings");
+      const add=$("#profileAdd"); if(add) add.click(); };
+    if(sub) sub.onclick=()=>showOnboarding(2);
+  }else{
+    if(main) main.onclick=()=>{ finishOnboarding(); closeSheet(); goScreen("home"); showMatomete(); };
+    if(sub) sub.onclick=()=>{ finishOnboarding(); closeSheet(); goScreen("home"); };
+  }
+}
+function applyFontSize(){
+  try{
+    if(typeof document!=="undefined"&&document.body&&document.body.classList)
+      document.body.classList.toggle("font-large",state.settings.fontSize==="large");
+  }catch(e){}
 }
 
 /* ---------------- 全体描画・初期化 ---------------- */
@@ -2958,7 +3174,11 @@ function render(){
   main.innerHTML='<section class="screen active">'+SCREENS[currentScreen].render()+'</section>';
   main.scrollTop=0;
   SCREENS[currentScreen].bind();
-  $$("#bottomNav button").forEach(b=>b.classList.toggle("on",b.dataset.screen===currentScreen));
+  $$("#bottomNav button").forEach(b=>{
+    const on=b.dataset.screen===currentScreen;
+    b.classList.toggle("on",on);
+    if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+  });
 }
 function syncProfileBar(){
   const sel=$("#profileSelect");
@@ -2993,7 +3213,7 @@ function init(){
   $("#editionBadge").textContent=IS_FREE?"無料版":"製品版";
   document.title="占い全部入り ― コンの占い処"+(IS_FREE?"（無料版）":"");
   $("#bottomNav").innerHTML=NAV.map(n=>
-    '<button type="button" data-screen="'+n[0]+'"><span class="n-icon">'+n[1]+'</span>'+n[2]+'</button>').join("");
+    '<button type="button" data-screen="'+n[0]+'" aria-label="'+n[2]+'の画面"><span class="n-icon" aria-hidden="true">'+n[1]+'</span>'+n[2]+'</button>').join("");
   $$("#bottomNav button").forEach(b=>b.onclick=()=>goScreen(b.dataset.screen));
   syncProfileBar();
   $("#profileSelect").onchange=e=>{
@@ -3003,7 +3223,9 @@ function init(){
   $("#overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeSheet(); });
   if(state.lastScreen&&SCREENS[state.lastScreen]&&screenAllowed(state.lastScreen))
     currentScreen=state.lastScreen;
+  applyFontSize();
   render();
+  if(shouldShowOnboarding()) showOnboarding(0);
 }
 if(typeof document!=="undefined" && document.getElementById("app")) init();
 /* テスト用エクスポート（ブラウザでは使わない） */
@@ -3018,7 +3240,8 @@ if(typeof module!=="undefined"&&module.exports){
     sunLongitude,risshunMs,pillarYearOf,pillarMonthOf,ascendant,moonSign,PREFECTURES,
     moonLongitude,planetLongitudes,SIHUA_TABLE,SHIWEI_PALACE_MEAN,gokaku,splitName,tesouResult,
     sankuOf,shiweiPalaceName,shiweiPalaceMeanSpan,HOUSE_MEAN,findAspects,ASPECT_DEFS,
-    shareCardModel,wrapCardLines,getState:()=>state};
+    shareCardModel,wrapCardLines,seasonalInfo,greeting,shouldShowOnboarding,onboardingHTML,
+    sanitizeHistory,recordTodayHistory,historySeries,historyHTML,STROKE_DICT,getState:()=>state};
 }
 </script>
 </body>

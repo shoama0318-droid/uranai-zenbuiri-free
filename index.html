@@ -275,7 +275,7 @@ const EDITION = "free";
 const IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "1.2.1";
+const APP_VERSION = "1.2.2";
 const LS_KEY = "uranai-zenbuiri-v1";
 
 /* ---------------- 基本ユーティリティ ---------------- */
@@ -1100,6 +1100,7 @@ function bindDrawModeSeg(root){
 function screenHome(){
   const p=activeProfile(); const f=dailyFortune(p,new Date());
   let html=konBlock(greeting()+" "+konClose(f.score));
+  html+='<button class="btn wide" id="goMatomete">まとめて占う'+(IS_FREE?'（3占術）':'（可能なもの全部）')+'</button>';
   html+='<div class="card score-hero"><div class="score-label">今日の追い風度</div>'+
     '<div class="score-num">'+f.score+'<small> / 100</small></div>'+
     '<div class="meter"><i style="width:'+f.score+'%"></i></div>'+
@@ -1108,12 +1109,10 @@ function screenHome(){
     '<div class="action-box"><b>行動指針</b><br>'+esc(THEMES[f.theme].action)+'</div>'+
     '<h3>今日の運勢の根拠（命術7件）</h3>'+groundsHTML(f.parts)+'</div>';
   if(!IS_FREE){
-    html+='<button class="btn wide" id="goMatomete">まとめて占う（可能なもの全部）</button>'+
-      '<div class="btnrow"><button class="btn sub" id="goQuestion">質問占い</button>'+
+    html+='<div class="btnrow"><button class="btn sub" id="goQuestion">質問占い</button>'+
       '<button class="btn sub" id="goCalendar">指定日・月間・年間</button></div>';
   }else{
-    html+='<button class="btn wide" id="goMatomete">まとめて占う（3占術）</button>'+
-      '<div class="promo"><div class="p-title">製品版では全部読めるわ</div>'+
+    html+='<div class="promo"><div class="p-title">製品版では全部読めるわ</div>'+
       '<p>15占術全部のまとめて占う＋相性・質問＋月間・年間運勢。<br>無料版は今日の運勢と数秘術・タロット・おみくじよ。</p></div>';
   }
   html+='<div class="card"><h3 style="margin-top:0">カードの引き方</h3>'+drawModeSegHTML()+
@@ -1130,13 +1129,6 @@ function bindHome(){
 function screenMethods(){
   let html='<h2>占術を選んでちょうだい</h2>'+
     konBlock(konSay(IS_FREE?"無料版では数秘術・タロット・おみくじが読めるわ。":"15占術、どれから読もうかしら。引く占術は設定の引き方に従うわよ。"));
-  html+='<div class="grid">'+METHODS.map(m=>{
-    const locked=!methodAllowed(m.id);
-    return '<button type="button" class="method'+(locked?" locked":"")+'" data-method="'+m.id+'">'+
-      (locked?'<span class="lock">製品版</span>':"")+
-      '<div class="m-icon">'+esc(m.icon)+'</div><div class="m-name">'+esc(m.name)+'</div>'+
-      '<div class="m-sub">'+esc(m.sub)+'</div></button>';
-  }).join("")+'</div>';
   if(IS_FREE){
     html+='<button class="btn wide" id="goMatomete2">まとめて占う（3占術）</button>'+
       '<p class="small">数秘術・タロット・おみくじを全部読んで、共通テーマまで出すわ。'+
@@ -1144,8 +1136,17 @@ function screenMethods(){
   }else{
     html+='<button class="btn wide" id="goMatomete2">まとめて占う（可能なもの全部）</button>'+
       '<p class="small">夢占い・手相・風水・相性占いは追加入力が要るため、まとめて占うの対象外よ。'+
-      '引く占術は、引き方の設定が「自分で選ぶ」でも、まとめて占うの中では自動処理で進むわ。</p>'+
-      '<div class="btnrow"><button class="btn sub" id="goCompat">相性占い</button>'+
+      '引く占術は、引き方の設定が「自分で選ぶ」でも、まとめて占うの中では自動処理で進むわ。</p>';
+  }
+  html+='<div class="grid">'+METHODS.map(m=>{
+    const locked=!methodAllowed(m.id);
+    return '<button type="button" class="method'+(locked?" locked":"")+'" data-method="'+m.id+'">'+
+      (locked?'<span class="lock">製品版</span>':"")+
+      '<div class="m-icon">'+esc(m.icon)+'</div><div class="m-name">'+esc(m.name)+'</div>'+
+      '<div class="m-sub">'+esc(m.sub)+'</div></button>';
+  }).join("")+'</div>';
+  if(!IS_FREE){
+    html+='<div class="btnrow"><button class="btn sub" id="goCompat">相性占い</button>'+
       '<button class="btn ghost" id="goZukan">占術図鑑</button></div>';
   }
   return html;

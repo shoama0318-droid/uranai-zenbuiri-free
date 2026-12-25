@@ -109,7 +109,9 @@ p{line-height:1.75;margin:6px 0}
 }
 .theme-big:before,.theme-big:after{content:"――";color:var(--kin);font-size:16px;letter-spacing:0;vertical-align:middle;margin:0 8px}
 .meter{height:10px;border-radius:999px;background:#e9dcc0;overflow:hidden;margin:8px 4px}
-.meter>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--kin),var(--aka));transition:width .6s ease}
+.meter>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--kin),var(--aka));transition:width .6s ease;animation:meterGrow .8s ease}
+@keyframes meterGrow{from{width:0}}
+.result-meter{max-width:280px;margin:8px auto 2px}
 .grounds{list-style:none;margin:8px 0;padding:0}
 .grounds li{
   display:flex;justify-content:space-between;gap:10px;padding:7px 4px;
@@ -169,8 +171,24 @@ details.zukan summary{min-height:44px}
   box-shadow:0 4px 10px rgba(27,48,69,.35);transition:transform .15s ease;
 }
 .draw-card:active{transform:scale(.96)}
-.draw-card.picked{outline:3px solid var(--aka);transform:translateY(-6px)}
+.draw-card.picked{outline:3px solid var(--aka);transform:translateY(-6px);animation:cardFlip .45s ease}
 .draw-card .dc-mark{opacity:.9}
+.draw-card .dc-order{position:absolute;top:3px;right:5px;background:var(--aka);color:#fff8ec;
+  font-size:11px;font-weight:bold;border-radius:999px;min-width:19px;height:19px;line-height:19px;padding:0 4px}
+.draw-grid-many{grid-template-columns:repeat(6,1fr);gap:6px}
+.draw-grid-many .draw-card{font-size:15px;border-radius:8px}
+@keyframes cardFlip{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-8px) rotateY(90deg)}100%{transform:translateY(-6px) rotateY(0)}}
+/* ルノルマン9枚引き 3×3展開 */
+.leno-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 4px}
+.leno-cell{background:linear-gradient(160deg,#fffdf6,#fbf0d4);border:1.5px solid var(--kin);border-radius:11px;
+  padding:9px 4px 8px;text-align:center;animation:cardFlipIn .5s ease both}
+.leno-cell .lc-pos{display:block;font-size:10.5px;color:var(--ink2);letter-spacing:.06em}
+.leno-cell .lc-name{display:block;font-size:16px;color:var(--ai);letter-spacing:.06em;margin-top:2px}
+.leno-cell .lc-key{display:block;font-size:10.5px;color:var(--ink2);margin-top:2px;line-height:1.35}
+.leno-cell.center{border-color:var(--aka);outline:2px solid var(--aka);background:linear-gradient(160deg,#fdf3d8,#f7e2b8)}
+.leno-cell.center .lc-name{color:var(--aka2);font-weight:bold}
+@keyframes cardFlipIn{from{transform:rotateY(90deg);opacity:0}to{transform:rotateY(0);opacity:1}}
+.leno-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);letter-spacing:.08em;margin:2px 2px 8px}
 /* ---------- result ---------- */
 .result-head{text-align:center}
 .result-title{font-size:21px;letter-spacing:.14em;color:var(--ai);margin:4px 0}
@@ -237,6 +255,13 @@ nav button.on .n-icon{color:var(--aka)}
   animation:sheetup .25s ease;
 }
 @keyframes sheetup{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+#sheet .result-head,#sheet .theme-big{animation:fadeUp .5s ease both}
+#sheet .detail-box{animation:fadeUp .5s ease .12s both}
+#sheet .action-box{animation:fadeUp .5s ease .22s both}
+@keyframes fadeUp{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
 .sheet-close{float:right;border:1px solid var(--line);background:#fff8e8;border-radius:999px;width:44px;height:44px;font-size:17px}
 #toast{
   position:absolute;left:50%;bottom:86px;transform:translateX(-50%) translateY(16px);z-index:40;
@@ -324,7 +349,7 @@ const EDITION = "free";
 const IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.2.0";
 const LS_KEY = "uranai-zenbuiri-v1";
 
 /* ---------------- 基本ユーティリティ ---------------- */
@@ -363,9 +388,10 @@ const PREFECTURES=[
 const defaultState = () => ({
   profiles:[{id:"p1",name:"",familyName:"",givenName:"",birth:"2000-01-01",birthTime:"",gender:"",birthPlace:"",strokeOverrides:{}}],
   activeProfileId:"p1",
-  settings:{drawMode:"manual",fontSize:"normal",onboarded:false},
+  settings:{drawMode:"manual",fontSize:"normal",onboarded:false,sound:true,lenormandCount:3},
                                            // drawMode: "manual"=自分で選ぶ / "auto"=自動処理
                                            // fontSize: "normal" / "large"、onboarded: 初回案内を見たか
+                                           // sound: 効果音オン/オフ、lenormandCount: 3枚引き / 9枚引き
   saved:[],                                // 仮保存（同日・同占術・同相手は上書き）
   history:{},                              // 追い風度の履歴 {profileId:{日付:スコア}} 端末内のみ
   lastScreen:"home"
@@ -389,6 +415,8 @@ function loadState(){
     // 既存利用者（保存データがある人）には初回案内を出さない
     if(rawOnboarded===undefined) s.settings.onboarded=true;
     if(s.settings.fontSize!=="large") s.settings.fontSize="normal";
+    s.settings.sound=s.settings.sound!==false;
+    s.settings.lenormandCount=s.settings.lenormandCount===9?9:3;
     if(!Array.isArray(s.saved)) s.saved=[];
     s.history = sanitizeHistory(s.history);
     return s;
@@ -397,6 +425,45 @@ function loadState(){
 function persist(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
 function activeProfile(){ return state.profiles.find(p=>p.id===state.activeProfileId) || state.profiles[0]; }
 function profileLabel(p){ return (p.name&&p.name.trim()) ? p.name.trim() : "名前未登録（"+p.birth+"生まれ）"; }
+/* ---------------- 効果音（Web Audioで自前生成、外部音源なし） ----------------
+   鈴や木魚のような和風の控えめな音色。最初のタップ以降にだけ鳴らす
+   （ブラウザの自動再生制限に配慮し、AudioContextは操作の中で作る）。 */
+let audioCtx=null;
+function ensureAudio(){
+  if(typeof window==="undefined") return null;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return null;
+  if(!audioCtx){ try{ audioCtx=new AC(); }catch(e){ return null; } }
+  if(audioCtx.state==="suspended") audioCtx.resume().catch(()=>{});
+  return audioCtx;
+}
+function playTone(freq,delay,dur,peak,type){
+  const ctx=ensureAudio(); if(!ctx) return;
+  const t0=ctx.currentTime+delay;
+  const osc=ctx.createOscillator(), gain=ctx.createGain();
+  osc.type=type||"sine"; osc.frequency.setValueAtTime(freq,t0);
+  gain.gain.setValueAtTime(0.0001,t0);
+  gain.gain.exponentialRampToValueAtTime(peak,t0+0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.05);
+}
+function playSound(kind){
+  if(!state.settings||state.settings.sound===false) return;
+  if(kind==="tap"){            // 木魚のような小さな音
+    playTone(620,0,0.09,0.035,"sine"); playTone(1240,0,0.05,0.012,"sine");
+  }else if(kind==="draw"){     // 鈴の音
+    playTone(1568,0,0.7,0.05,"triangle"); playTone(2093,0,0.5,0.025,"sine");
+    playTone(2637,0.02,0.35,0.012,"sine");
+  }else if(kind==="result"){   // 結果表示：鈴をふたつ
+    playTone(1046,0,0.8,0.045,"triangle"); playTone(1568,0.14,0.9,0.05,"triangle");
+    playTone(2093,0.14,0.6,0.02,"sine");
+  }
+}
+function reducedMotion(){
+  return typeof window!=="undefined"&&typeof window.matchMedia==="function"&&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 /* 追い風度の履歴：今日の運勢を日ごとに端末内へ記録する（同日は上書き、90日分まで） */
 function sanitizeHistory(h){
   const out={};
@@ -1559,6 +1626,57 @@ function lenormandResult(picks){
     "「"+cards[0].keyword+"」が「"+last.keyword+"」に変わっていく流れよ。"+combo;
   return makeResult("lenormand","ルノルマン","「"+main.name+"」が鍵",score,theme,main.keyword,body,detail);
 }
+/* ルノルマン9枚引き（3×3展開）。左列=過去・中央列=現在・右列=未来、
+   上段=顕在（表に出ていること）・中段=中心・下段=潜在（水面下）。中央の札が核。 */
+const LENORMAND9_POS=["顕在・過去","顕在・現在","顕在・未来","中心・過去","中央（核）","中心・未来",
+  "潜在・過去","潜在・現在","潜在・未来"];
+function lenormand9Result(picks){
+  const cards=picks.slice(0,9).map((pk,i)=>{const c=LENORMAND[pk.i];
+    return {i:pk.i,name:c[0],keyword:c[1],theme:c[2],tone:c[3],reading:c[4],pos:LENORMAND9_POS[i]};});
+  const center=cards[4];
+  const cols={past:[cards[0],cards[3],cards[6]],present:[cards[1],cards[4],cards[7]],
+    future:[cards[2],cards[5],cards[8]]};
+  const rows={manifest:[cards[0],cards[1],cards[2]],core:[cards[3],cards[4],cards[5]],
+    latent:[cards[6],cards[7],cards[8]]};
+  const diags=[[cards[0],cards[4],cards[8]],[cards[2],cards[4],cards[6]]];
+  const lineTone=line=>line.reduce((a,c)=>a+c.tone,0);
+  const lineNames=line=>line.map(c=>"「"+c.name+"」").join("・");
+  const lineKeys=line=>line.map(c=>c.keyword).join(" → ");
+  const lineWord=line=>{const t=lineTone(line);
+    return t>=2?"明るい並びよ":t<=-2?"少し重い並びね":"明暗が混ざる並びよ";};
+  const score=clamp(62+cards.reduce((a,c)=>a+c.tone*4,0)+center.tone*5+((center.i*3)%5)-2,30,97);
+  const theme=commonTheme(cards.map((c,i)=>({theme:c.theme,score:i===4?90:55}))).theme;
+  const good=cards.filter(c=>c.tone>0).length, hard=cards.filter(c=>c.tone<0).length;
+  const combo=good>=5?"明るい札が多く並んでいるわ。流れに乗って進んでちょうだい。":
+    hard>=5?"重い札が多めだけれど、中央の札が道を示しているわ。焦らず整えてね。":
+    "明暗が混ざる盤面よ。良いところを伸ばし、重いところは整える、それで十分よ。";
+  const futureMain=cols.future.slice().sort((a,b)=>b.tone-a.tone)[0];
+  const body=konSay("9枚引き（3×3）で読んだわ。中央の核は「"+center.name+"」、"+center.keyword+"を示しているの。"+
+    center.reading+
+    "現在の列は"+lineNames(cols.present)+"で、"+lineWord(cols.present)+"。"+
+    "未来の列は"+lineNames(cols.future)+"、中でも「"+futureMain.name+"」の"+futureMain.keyword+"が目立っているわ。"+
+    combo+themeLine(theme,"lenormand9"+center.name));
+  const detail=
+    "盤面（上段=顕在・中段=中心・下段=潜在／左列=過去・中央列=現在・右列=未来）\n"+
+    [0,1,2].map(r=>cards.slice(r*3,r*3+3).map(c=>"「"+c.name+"」").join("　")).join("\n")+
+    "\n中央の札（核）：「"+center.name+"」― "+center.keyword+"。"+center.reading+
+    "\n過去の列："+lineNames(cols.past)+" ― "+lineKeys(cols.past)+"。"+lineWord(cols.past)+"。ここまで来た道のりよ。"+
+    "\n現在の列："+lineNames(cols.present)+" ― "+lineKeys(cols.present)+"。"+lineWord(cols.present)+"。いまのあーたの中心ね。"+
+    "\n未来の列："+lineNames(cols.future)+" ― "+lineKeys(cols.future)+"。"+lineWord(cols.future)+"。この先の流れよ。"+
+    "\n顕在の段（表に出ていること）："+lineNames(rows.manifest)+" ― "+lineKeys(rows.manifest)+"。"+
+    "\n中心の段（いまの核）："+lineNames(rows.core)+" ― "+lineKeys(rows.core)+"。"+
+    "\n潜在の段（水面下）："+lineNames(rows.latent)+" ― "+lineKeys(rows.latent)+"。"+
+    "表には出ていないけれど、土台になっている気持ちや事情よ。"+
+    "\n対角線の読み："+diags.map(d=>lineNames(d)+"（"+lineKeys(d)+"）").join("／")+
+    "。角から中央へ、中央から角へと流れる筋で、物事の転がり方を示しているわ。"+
+    "\n札ごとの読み\n"+cards.map(c=>c.pos+"：「"+c.name+"」― "+c.keyword+"。"+c.reading).join("\n")+
+    "\n組み合わせの読み：過去の「"+cols.past[1].keyword+"」から現在の「"+center.keyword+
+    "」を経て、未来の「"+cols.future[1].keyword+"」へ向かう流れよ。"+combo;
+  const r=makeResult("lenormand","ルノルマン","9枚引き「"+center.name+"」が核",score,theme,
+    center.keyword,body,detail);
+  r.grid=cards.map(c=>({name:c.name,keyword:c.keyword,pos:c.pos}));
+  return r;
+}
 
 /* ---------------- 狐オラクルカード（コンのオリジナル20枚） ---------------- */
 const FOX_ORACLE = [
@@ -2250,7 +2368,7 @@ const METHODS = [
  {id:"shukuyo",name:"宿曜占星術",icon:"宿",sub:"27宿と三九秘法",run:(p,i)=>shukuyoResult(p)},
  {id:"zodiac12",name:"干支占い",icon:"支",sub:"生年の干支と巡り",run:(p,i)=>zodiac12Result(p)},
  {id:"angel",name:"エンジェルナンバー",label:"エンジェル<br>ナンバー",icon:"✧",sub:"気になる数字",inputs:"angel",run:(p,i)=>angelNumberResult(p,i)},
- {id:"lenormand",name:"ルノルマン",icon:"札",sub:"36枚の絵札3枚",draw:"lenormand"},
+ {id:"lenormand",name:"ルノルマン",icon:"札",sub:"3枚・9枚引き",draw:"lenormand"},
  {id:"foxoracle",name:"狐オラクル",icon:"狐",sub:"コンのオリジナル",draw:"foxoracle"}
 ];
 const METHOD_BY_ID = {}; METHODS.forEach(m=>METHOD_BY_ID[m.id]=m);
@@ -2277,7 +2395,7 @@ const ZUKAN = {
  shukuyo:["インドから中国・日本へ伝わった、月が27の宿を巡る暦の占い。旧暦の生まれ月日から本命宿を出すの。","このアプリでは旧暦換算（閏月対応）で本命宿と今日の宿を出し、三九秘法（命・業・胎、栄・親・友・衰・安・危・成・壊）で巡りを読むわ。相性占いにも宿の巡りを使っているのよ。"],
  zodiac12:["十二支の動物で生まれ年の性質と、年・日の巡り合わせを読む占い。三合・六合・冲・害の関係で相性を見るの。","このアプリでは生年の干支（立春を年の境とする）と、今年・今日の干支との巡り合わせを読むわ。相性の良い干支も出すのよ。"],
  angel:["繰り返し見る数字に意味を見いだす占い。時計やレシートで気になった数字を手がかりにするの。","このアプリでは気になる数字を入力してもらい、数字ごとの意味と並び方、還元した数字の芯をコンが読むわ。読みはコン流の自作よ。"],
- lenormand:["19世紀ヨーロッパで広まった36枚の絵札の占い。日常の物や動物の絵柄を組み合わせて、具体的な流れを読むの。","このアプリでは36枚から3枚を引き、いまの状況・鍵になること・この先の流れで読むわ。札の読みはコン流の自作よ。"],
+ lenormand:["19世紀ヨーロッパで広まった36枚の絵札の占い。日常の物や動物の絵柄を組み合わせて、具体的な流れを読むの。","このアプリでは36枚から3枚引き（いまの状況・鍵になること・この先の流れ）と、9枚引き（3×3に並べ、中央の札を核に過去・現在・未来の列と顕在・潜在の段、対角線で読む大きな展開）が選べるわ。札の読みはコン流の自作よ。"],
  foxoracle:["コンが作ったオリジナルのオラクルカードよ。稲荷の社や狐の暮らしにちなんだ20枚で、今日の合言葉を受け取るの。","このアプリでは20枚から1枚を引き、札の言葉と今日の過ごし方を読むわ。迷った日の合言葉にちょうだい。"]
 };
 
@@ -2560,12 +2678,22 @@ function shareResultImage(model,filename){
 }
 function openSheet(html){ const o=$("#overlay"); $("#sheet").innerHTML=html; o.classList.add("show"); $("#sheet").scrollTop=0; }
 function closeSheet(){ $("#overlay").classList.remove("show"); $("#sheet").innerHTML=""; }
+function lenoGridHTML(grid){
+  if(!Array.isArray(grid)||grid.length!==9) return "";
+  return '<div class="leno-grid" role="img" aria-label="ルノルマン9枚引きの盤面。中央は'+esc(grid[4].name)+'">'+
+   grid.map((c,i)=>'<div class="leno-cell'+(i===4?" center":"")+'" style="animation-delay:'+(i*70)+'ms">'+
+     '<span class="lc-pos">'+esc(c.pos)+'</span><span class="lc-name">'+esc(c.name)+'</span>'+
+     '<span class="lc-key">'+esc(c.keyword)+'</span></div>').join("")+'</div>'+
+   '<div class="leno-axis"><span>← 過去</span><span>現在</span><span>未来 →</span></div>';
+}
 function resultSheetHTML(r,extraButtons){
   return '<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
    '<div class="result-head"><div class="small">'+esc(r.methodName)+'</div>'+
    '<div class="result-title">'+esc(r.title)+'</div>'+
-   '<div class="result-score">今日の追い風度 <b>'+r.score+'</b></div></div>'+
+   '<div class="result-score">今日の追い風度 <b>'+r.score+'</b></div>'+
+   '<div class="meter result-meter"><i style="width:'+r.score+'%"></i></div></div>'+
    '<div class="theme-big">'+esc(r.theme)+'</div>'+
+   lenoGridHTML(r.grid)+
    konBlock(r.body)+
    (r.detail?'<div class="detail-box">'+esc(r.detail).replace(/\n/g,"<br>")+'</div>':"")+
    '<div class="action-box"><b>行動指針</b><br>'+esc(r.action)+'</div>'+
@@ -2577,6 +2705,7 @@ function resultSheetHTML(r,extraButtons){
 function showResult(r){
   openSheet(resultSheetHTML(r));
   bindSheetCommon(r);
+  playSound("result");
 }
 function bindSheetCommon(r){
   const sheet=$("#sheet");
@@ -2588,41 +2717,101 @@ function bindSheetCommon(r){
 }
 
 /* ---------------- 引く方式（自分で選ぶ／自動処理） ---------------- */
-function drawItems(deckId,pickCount,onDone){
+function drawItems(deckId,pickCount,onDone,opts){
+  opts=opts||{};
   const deck=DRAW_DECKS[deckId];
   const rng=rngFrom(deckId+Date.now()+Math.random());
   const items=deck.prepare(rng);
   if(state.settings.drawMode==="auto"){
+    playSound("draw");
     onDone(items.slice(0,pickCount)); return;
   }
-  // 自分で選ぶ版：裏向きを並べてタップで選ぶ
-  const shown=items.slice(0,12);
+  // 自分で選ぶ版：裏向きを並べてタップで選ぶ。9枚引きは36枚全部を並べる
+  const shown=pickCount>3?items:items.slice(0,12);
   const chosen=[];
+  const posLabels=opts.positionLabels||null;
+  function hintText(){
+    let s="選んだ数："+chosen.length+" / "+pickCount;
+    if(chosen.length<pickCount){
+      s+="（あと"+(pickCount-chosen.length)+"枚";
+      if(posLabels&&posLabels[chosen.length]) s+="・次は「"+posLabels[chosen.length]+"」の札";
+      s+="）";
+    }
+    if(chosen.length) s+="　選んだ札をもう一度タップすると選び直せるわ";
+    return s;
+  }
   openSheet(
    '<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
-   '<h2>'+esc(deck.label)+'</h2>'+konBlock(konSay(deck.pickLabel+"。直感で選ぶのが一番よ。"))+
-   '<div class="draw-grid">'+shown.map((it,i)=>
+   '<h2>'+esc(deck.label)+'</h2>'+konBlock(konSay((opts.pickLabel||deck.pickLabel)+"。直感で選ぶのが一番よ。"))+
+   '<div class="draw-grid'+(shown.length>12?" draw-grid-many":"")+'">'+shown.map((it,i)=>
      '<button type="button" class="draw-card" data-idx="'+i+'" aria-label="裏向きの札 '+(i+1)+'"><span class="dc-mark">'+esc(deck.back)+'</span></button>').join("")+
-   '</div><p class="small" id="drawHint">選んだ数：0 / '+pickCount+'</p>');
+   '</div><p class="small" id="drawHint">'+hintText()+'</p>');
   const sheet=$("#sheet");
   $$("[data-close]",sheet).forEach(b=>b.onclick=closeSheet);
-  $$(".draw-card",sheet).forEach(card=>{
+  const cards=$$(".draw-card",sheet);
+  function refreshPicked(){
+    cards.forEach(card=>{
+      const order=chosen.indexOf(+card.dataset.idx);
+      card.classList.toggle("picked",order>=0);
+      const old=card.querySelector(".dc-order"); if(old) old.remove();
+      if(order>=0){
+        const badge=document.createElement("span");
+        badge.className="dc-order"; badge.textContent=String(order+1);
+        card.appendChild(badge);
+      }
+    });
+    $("#drawHint").textContent=hintText();
+  }
+  cards.forEach(card=>{
     card.onclick=()=>{
       const idx=+card.dataset.idx;
-      if(chosen.includes(idx)) return;
-      chosen.push(idx); card.classList.add("picked"); card.disabled=true;
-      $("#drawHint").textContent="選んだ数："+chosen.length+" / "+pickCount;
+      const at=chosen.indexOf(idx);
+      if(at>=0){ chosen.splice(at,1); refreshPicked(); return; }
+      if(chosen.length>=pickCount) return;
+      chosen.push(idx); playSound("draw"); refreshPicked();
       if(chosen.length>=pickCount){
         const picks=chosen.map(i=>shown[i]);
-        setTimeout(()=>{ closeSheet(); onDone(picks); },350);
+        setTimeout(()=>{ closeSheet(); onDone(picks); },reducedMotion()?60:500);
       }
     };
   });
+}
+function showLenormandChoice(){
+  const count=state.settings.lenormandCount===9?9:3;
+  const auto=state.settings.drawMode==="auto";
+  openSheet(
+   '<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
+   '<h2>ルノルマン</h2>'+
+   konBlock(konSay("36枚の絵札で読むわ。今日はどちらの展開にする？"))+
+   '<div class="seg" role="group" aria-label="ルノルマンの枚数">'+
+   '<button type="button" data-lenocount="3" aria-pressed="'+(count===3)+'" class="'+(count===3?"on":"")+'">3枚引き</button>'+
+   '<button type="button" data-lenocount="9" aria-pressed="'+(count===9)+'" class="'+(count===9?"on":"")+'">9枚引き（3×3）</button></div>'+
+   '<p class="small">3枚引きは、いまの状況・鍵になること・この先の流れを手早く読む形。'+
+   '9枚引きは3×3に並べ、中央の札を核に、過去・現在・未来の列と顕在・潜在の段、対角線まで読む大きな展開よ。</p>'+
+   '<p class="small">引き方は設定の「'+(auto?"自動処理":"自分で選ぶ")+'」に従うわ'+
+   (auto?"。":"。9枚引きは36枚全部から選べるのよ。")+'</p>'+
+   '<button class="btn wide" id="lenoGo">コンに占ってもらう</button>');
+  const sheet=$("#sheet");
+  $$("[data-close]",sheet).forEach(b=>b.onclick=closeSheet);
+  $$("[data-lenocount]",sheet).forEach(b=>b.onclick=()=>{
+    state.settings.lenormandCount=+b.dataset.lenocount; persist(); showLenormandChoice();
+  });
+  $("#lenoGo").onclick=()=>{
+    const n=state.settings.lenormandCount===9?9:3;
+    if(n===9){
+      drawItems("lenormand",9,picks=>showResult(lenormand9Result(picks)),
+        {pickLabel:"9枚選んでちょうだい（左上から順に並べて、5枚目が中央の核になるわ）",
+         positionLabels:LENORMAND9_POS});
+    }else{
+      drawItems("lenormand",3,picks=>showResult(lenormandResult(picks)));
+    }
+  };
 }
 function runMethod(methodId){
   const m=METHOD_BY_ID[methodId]; if(!m) return;
   if(!methodAllowed(methodId)){ showPromo(); return; }
   const p=activeProfile();
+  if(m.id==="lenormand"){ showLenormandChoice(); return; }
   if(m.draw){
     const deck=DRAW_DECKS[m.draw];
     drawItems(m.draw,deck.pickCount,picks=>showResult(deck.build(picks)));
@@ -2933,6 +3122,7 @@ function showMatomete(){
     '<h2>まとめて占う'+(IS_FREE?'（3占術）':'')+'</h2>'+
     '<div class="score-hero"><div class="score-label">今日の追い風度</div>'+
     '<div class="score-num">'+score+'<small> / 100</small></div>'+
+    '<div class="meter result-meter"><i style="width:'+score+'%"></i></div>'+
     '<div class="small">共通テーマ</div><div class="theme-big">'+esc(common.theme)+'</div>'+
     (common.second?'<p class="small">次に強いテーマ：'+esc(common.second)+'</p>':"")+'</div>'+
     konBlock(konSay((IS_FREE?"数秘術・タロット・おみくじ、3占術全部読んだわ。":"可能な占術を全部読んだわ。")+"いちばん強く出ているのは「"+common.theme+"」よ。"+THEMES[common.theme].line))+
@@ -2945,6 +3135,7 @@ function showMatomete(){
     '<button class="btn sub" id="matometeCopy">まとめをコピー</button></div>'+
     '<button class="btn ghost wide" id="matometeShare">まとめを画像で保存・共有</button>';
   openSheet(html);
+  playSound("result");
   const sheet=$("#sheet");
   $$("[data-close]",sheet).forEach(b=>b.onclick=closeSheet);
   const ms=$("#matometeSave"); if(ms) ms.onclick=()=>{ results.forEach(saveResult); toast("全部、仮保存したわよ"); };
@@ -3180,6 +3371,13 @@ function screenSettings(){
   html+='<div class="card"><h3 style="margin-top:0">カードの引き方（全占術共通）</h3>'+drawModeSegHTML()+
     '<p class="small">「自分で選ぶ」は裏向きのカード／札を並べてタップで選ぶ方式、'+
     '「自動処理」は自動で引く方式よ。設定は次回も覚えているわ。</p></div>';
+  const soundOn=state.settings.sound!==false;
+  html+='<div class="card"><h3 style="margin-top:0">音</h3>'+
+    '<div class="seg" role="group" aria-label="効果音">'+
+    '<button type="button" data-sound="on" aria-pressed="'+soundOn+'" class="'+(soundOn?"on":"")+'">オン</button>'+
+    '<button type="button" data-sound="off" aria-pressed="'+(!soundOn)+'" class="'+(!soundOn?"on":"")+'">オフ</button></div>'+
+    '<p class="small">カードを引く鈴の音や、結果が出るときの小さな音よ。控えめな音量にしてあるけれど、'+
+    '静かな場所ではオフにしてちょうだい。設定は次回も覚えているわ。</p></div>';
   const fontSize=state.settings.fontSize==="large"?"large":"normal";
   html+='<div class="card"><h3 style="margin-top:0">表示</h3>'+
     '<p class="small">文字の大きさ</p>'+
@@ -3240,6 +3438,11 @@ function profileFormHTML(p){
 }
 function bindSettings(){
   bindDrawModeSeg(document);
+  $$("[data-sound]").forEach(b=>b.onclick=()=>{
+    state.settings.sound=b.dataset.sound==="on"; persist(); render();
+    if(state.settings.sound) playSound("draw");
+    toast(state.settings.sound?"音をオンにしたわ":"音をオフにしたわ");
+  });
   $$("[data-fontsize]").forEach(b=>b.onclick=()=>{
     state.settings.fontSize=b.dataset.fontsize; persist(); applyFontSize(); render();
     toast(b.dataset.fontsize==="large"?"文字を大きめにしたわ":"文字を標準に戻したわ");
@@ -3310,6 +3513,8 @@ function bindSettings(){
         state=Object.assign(defaultState(),s);
         state.settings=Object.assign({},defaultState().settings,s.settings||{});
         if(state.settings.fontSize!=="large") state.settings.fontSize="normal";
+        state.settings.sound=state.settings.sound!==false;
+        state.settings.lenormandCount=state.settings.lenormandCount===9?9:3;
         state.settings.onboarded=true;
         state.history=sanitizeHistory(s.history);
         if(!Array.isArray(state.saved)) state.saved=[];
@@ -3433,6 +3638,15 @@ function registerServiceWorker(){
 }
 function init(){
   registerServiceWorker();
+  // 効果音：最初のタップでAudioContextを起こし、ボタンには小さな木魚の音を添える
+  document.addEventListener("pointerdown",()=>ensureAudio(),{once:true});
+  document.addEventListener("click",e=>{
+    const b=e.target&&e.target.closest?e.target.closest("button"):null;
+    if(!b||b.disabled) return;
+    if(b.classList.contains("draw-card")) return; // 引く音は別に鳴らす
+    if(b.hasAttribute("data-sound")) return;      // 音設定の切り替えは専用の音
+    playSound("tap");
+  });
   $("#editionBadge").textContent=IS_FREE?"無料版":"製品版";
   document.title="占い全部入り ― コンの占い処"+(IS_FREE?"（無料版）":"");
   $("#bottomNav").innerHTML=NAV.map(n=>
@@ -3464,7 +3678,8 @@ if(typeof module!=="undefined"&&module.exports){
     moonLongitude,planetLongitudes,SIHUA_TABLE,SHIWEI_PALACE_MEAN,gokaku,splitName,tesouResult,
     sankuOf,shiweiPalaceName,shiweiPalaceMeanSpan,HOUSE_MEAN,findAspects,ASPECT_DEFS,
     shareCardModel,wrapCardLines,seasonalInfo,greeting,shouldShowOnboarding,onboardingHTML,
-    ZODIAC12,branchRelation,zodiac12Result,ANGEL_DIGITS,angelNumberResult,LENORMAND,lenormandResult,FOX_ORACLE,foxOracleResult,
+    ZODIAC12,branchRelation,zodiac12Result,ANGEL_DIGITS,angelNumberResult,LENORMAND,lenormandResult,
+    LENORMAND9_POS,lenormand9Result,playSound,reducedMotion,FOX_ORACLE,foxOracleResult,
     sanitizeHistory,recordTodayHistory,historySeries,historyHTML,STROKE_DICT,getState:()=>state};
 }
 </script>

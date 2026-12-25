@@ -275,7 +275,7 @@ const EDITION = "free";
 const IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 const LS_KEY = "uranai-zenbuiri-v1";
 
 /* ---------------- 基本ユーティリティ ---------------- */
@@ -794,11 +794,13 @@ function questionResult(p,themeLabel,question,picks){
   return res;
 }
 
-/* ---------------- まとめて占う（可能なもの全部・自動処理） ---------------- */
+/* ---------------- まとめて占う（自動処理） ----------------
+   製品版は可能なもの全部、無料版は使える3占術（数秘術・タロット・おみくじ）だけ。 */
 function matometeResults(p){
   const rng=rngFrom("matomete"+p.birth+Date.now());
   const results=[];
   for(const m of METHODS){
+    if(!methodAllowed(m.id)) continue;
     if(MATOMETE_EXCLUDED.includes(m.id)) continue;
     if(m.id==="seimei" && !(p.name&&p.name.trim())) continue;
     if(m.draw){
@@ -942,9 +944,9 @@ function runMethod(methodId){
 }
 function showPromo(){
   openSheet('<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
-   konBlock(konSay("そこから先は製品版のお楽しみよ。15占術全部と、相性・質問・まとめて占うまで、コンが全部読んであげるわ。"))+
+   konBlock(konSay("そこから先は製品版のお楽しみよ。15占術全部のまとめて占うと、相性・質問まで、コンが全部読んであげるわ。"))+
    '<div class="promo"><div class="p-title">占い全部入り 製品版</div>'+
-   '<p>15占術＋相性占い＋質問占い＋まとめて占う<br>指定日・月間・年間運勢＋仮保存と最終まとめ</p></div>');
+   '<p>15占術全部のまとめて占う＋相性占い＋質問占い<br>指定日・月間・年間運勢＋仮保存と最終まとめ</p></div>');
   $$("[data-close]",$("#sheet")).forEach(b=>b.onclick=closeSheet);
 }
 function showInputForm(m){
@@ -1059,8 +1061,9 @@ function screenHome(){
       '<div class="btnrow"><button class="btn sub" id="goQuestion">質問占い</button>'+
       '<button class="btn sub" id="goCalendar">指定日・月間・年間</button></div>';
   }else{
-    html+='<div class="promo"><div class="p-title">製品版では全部読めるわ</div>'+
-      '<p>15占術＋相性・質問・まとめて占う＋月間・年間運勢。<br>無料版は今日の運勢と数秘術・タロット・おみくじよ。</p></div>';
+    html+='<button class="btn wide" id="goMatomete">まとめて占う（3占術）</button>'+
+      '<div class="promo"><div class="p-title">製品版では全部読めるわ</div>'+
+      '<p>15占術全部のまとめて占う＋相性・質問＋月間・年間運勢。<br>無料版は今日の運勢と数秘術・タロット・おみくじよ。</p></div>';
   }
   html+='<div class="card"><h3 style="margin-top:0">カードの引き方</h3>'+drawModeSegHTML()+
     '<p class="small">タロット・おみくじ・ルーンなど引く占術すべてに共通の設定よ。次回も覚えているわ。</p></div>';
@@ -1083,7 +1086,11 @@ function screenMethods(){
       '<div class="m-icon">'+esc(m.icon)+'</div><div class="m-name">'+esc(m.name)+'</div>'+
       '<div class="m-sub">'+esc(m.sub)+'</div></button>';
   }).join("")+'</div>';
-  if(!IS_FREE){
+  if(IS_FREE){
+    html+='<button class="btn wide" id="goMatomete2">まとめて占う（3占術）</button>'+
+      '<p class="small">数秘術・タロット・おみくじを全部読んで、共通テーマまで出すわ。'+
+      '引く占術は、引き方の設定が「自分で選ぶ」でも、まとめて占うの中では自動処理で進むわ。</p>';
+  }else{
     html+='<button class="btn wide" id="goMatomete2">まとめて占う（可能なもの全部）</button>'+
       '<p class="small">夢占い・手相・風水・相性占いは追加入力が要るため、まとめて占うの対象外よ。'+
       '引く占術は、引き方の設定が「自分で選ぶ」でも、まとめて占うの中では自動処理で進むわ。</p>'+
@@ -1103,22 +1110,22 @@ function showMatomete(){
   const common=commonTheme(results);
   const score=Math.round(results.reduce((a,r)=>a+r.score,0)/results.length);
   let html='<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
-    '<h2>まとめて占う</h2>'+
+    '<h2>まとめて占う'+(IS_FREE?'（3占術）':'')+'</h2>'+
     '<div class="score-hero"><div class="score-label">今日の追い風度</div>'+
     '<div class="score-num">'+score+'<small> / 100</small></div>'+
     '<div class="small">共通テーマ</div><div class="theme-big">'+esc(common.theme)+'</div>'+
     (common.second?'<p class="small">次に強いテーマ：'+esc(common.second)+'</p>':"")+'</div>'+
-    konBlock(konSay("可能な占術を全部読んだわ。いちばん強く出ているのは「"+common.theme+"」よ。"+THEMES[common.theme].line))+
+    konBlock(konSay((IS_FREE?"数秘術・タロット・おみくじ、3占術全部読んだわ。":"可能な占術を全部読んだわ。")+"いちばん強く出ているのは「"+common.theme+"」よ。"+THEMES[common.theme].line))+
     '<div class="action-box"><b>行動指針</b><br>'+esc(THEMES[common.theme].action)+'</div>'+
-    '<p class="small">夢占い・手相・風水・相性占いは追加入力が要るため対象外よ。</p>'+
+    (IS_FREE?'':'<p class="small">夢占い・手相・風水・相性占いは追加入力が要るため対象外よ。</p>')+
     results.map(r=>'<div class="saved-item"><div class="s-head"><b>'+esc(r.methodName)+'</b><span>'+esc(r.title)+'／'+r.score+'</span></div>'+
       '<div class="s-body">'+esc(r.body)+'</div></div>').join("")+
-    '<div class="btnrow"><button class="btn" id="matometeSave">全部を仮保存</button>'+
+    '<div class="btnrow">'+(IS_FREE?'':'<button class="btn" id="matometeSave">全部を仮保存</button>')+
     '<button class="btn sub" id="matometeCopy">まとめをコピー</button></div>';
   openSheet(html);
   const sheet=$("#sheet");
   $$("[data-close]",sheet).forEach(b=>b.onclick=closeSheet);
-  $("#matometeSave").onclick=()=>{ results.forEach(saveResult); toast("全部、仮保存したわよ"); };
+  const ms=$("#matometeSave"); if(ms) ms.onclick=()=>{ results.forEach(saveResult); toast("全部、仮保存したわよ"); };
   $("#matometeCopy").onclick=()=>copyText(
     "【まとめて占う】今日の追い風度："+score+"\n共通テーマ："+common.theme+"\n行動指針："+THEMES[common.theme].action+"\n\n"+
     results.map(resultToText).join("\n\n"));

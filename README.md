@@ -6,7 +6,7 @@ GitHub Pages で無料版を公開できます。PWA対応済みで、スマー�
 
 ## 構成
 
-- `index.html` … 無料版本体（今日の運勢＋数秘術・タロット・おみくじ）
+- `index.html` … 無料版本体（今日の運勢＋数秘術・タロット・おみくじ＋3占術のまとめて占う）
 - `manifest.webmanifest` … PWAマニフェスト（名前・アイコン・表示方法）
 - `sw.js` … service worker（オフライン用キャッシュ）
 - `icon-192.png` / `icon-512.png` / `icon-maskable-512.png` … ホーム画面アイコン

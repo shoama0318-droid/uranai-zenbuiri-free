@@ -2,7 +2,7 @@
    アプリ本体一式をキャッシュしてオフラインでも開けるようにする。
    外部通信は行わない。更新時はキャッシュ名の版を上げること。 */
 "use strict";
-const CACHE = "uranai-zenbuiri-free-v1.2.0";
+const CACHE = "uranai-zenbuiri-free-v1.2.1";
 const ASSETS = ["./", "index.html", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png",
   "apple-touch-icon.png", "favicon-32.png"];

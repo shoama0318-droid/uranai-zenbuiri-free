@@ -285,7 +285,7 @@ const EDITION = "free";
 const IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "1.8.0";
+const APP_VERSION = "1.9.0";
 const LS_KEY = "uranai-zenbuiri-v1";
 
 /* ---------------- 基本ユーティリティ ---------------- */
@@ -909,10 +909,11 @@ function shiweiChart(p,refDate){
     }
     return null;
   };
-  const sihua=["化禄","化権","化科","化忌"].map((kind,i)=>{
-    const star=SIHUA_TABLE[yearStem][i];
+  const sihuaForStem=stem=>["化禄","化権","化科","化忌"].map((kind,i)=>{
+    const star=SIHUA_TABLE[stem][i];
     return {kind,star,palaceIdx:starPalace(star)};
   });
+  const sihua=sihuaForStem(yearStem);
   // 流年（今年の流年命宮＝太歳の宮と、流年四化の巡り）
   const now=refDate||new Date();
   const nowLunar=lunarDate(now);
@@ -923,19 +924,26 @@ function shiweiChart(p,refDate){
     stem:liunianStem, branchIdx:liunianBranchIdx,
     stars:(starsAt[liunianBranchIdx]||[]).slice(),
     aux:(auxAt[liunianBranchIdx]||[]).slice(),
-    sihua:["化禄","化権","化科","化忌"].map((kind,i)=>{
-      const star=SIHUA_TABLE[liunianStem][i];
-      return {kind,star,palaceIdx:starPalace(star)};
-    })
+    sihua:sihuaForStem(liunianStem)
   };
   // 流月・流日（斗君：流年支から逆に生月、順に生時で正月の流月命宮。月ごとに順行）
   let nowLm=nowLunar.month; if(nowLunar.leap&&nowLunar.day>15) nowLm=nowLm%12+1;
   const doujunIdx=((liunianBranchIdx-(lm-1)+hb)%12+12)%12;
   const liuyueIdx=(doujunIdx+(nowLm-1))%12;
   const liuriIdx=(liuyueIdx+(nowLunar.day-1))%12;
+  // 流月干支：五虎遁で流年干から正月（寅月）の干を出し、月ごとに進める
+  const liuyueStem=(((liunianStem%5)*2+2)+(nowLm-1))%10;
+  const liuyueBranch=(2+(nowLm-1))%12;
+  // 流日干支：その日の干支（日干）で四化を巡らせる
+  const liuriDay60=sexagenaryDay(now);
+  const liuriStem=liuriDay60.idx%10;
   const liuyue={month:nowLunar.month,leap:!!nowLunar.leap,branchIdx:liuyueIdx,
+    ganzhi:STEMS[liuyueStem]+BRANCHES[liuyueBranch],stem:liuyueStem,
+    sihua:sihuaForStem(liuyueStem),
     stars:(starsAt[liuyueIdx]||[]).slice(),aux:(auxAt[liuyueIdx]||[]).slice()};
   const liuri={day:nowLunar.day,branchIdx:liuriIdx,
+    ganzhi:liuriDay60.stem+liuriDay60.branch,stem:liuriStem,
+    sihua:sihuaForStem(liuriStem),
     stars:(starsAt[liuriIdx]||[]).slice(),aux:(auxAt[liuriIdx]||[]).slice()};
   // 大限（起限は五行局数、陽男陰女は順行・陰男陽女は逆行）
   let age=now.getFullYear()-b.y;
@@ -1135,7 +1143,7 @@ function dailyParts(p,date){
     note:"日干支 "+day60.stem+day60.branch+"（"+day60.elem+"）"},
    (()=>{ const c=shiweiChart(p,date);
      return {id:"shiwei",name:"紫微斗数",score:scoreFromSeed(seedBase+"ziwei",60),theme:themeFromSeed(seedBase+"ziwei"),
-       note:"命宮の主星 "+(c.main[0]||"紫微")+"／流月は"+shiweiPalaceName(c,c.liuyue.branchIdx)}; })(),
+       note:"命宮の主星 "+(c.main[0]||"紫微")+"／流月は"+shiweiPalaceName(c,c.liuyue.branchIdx)+"・化禄"+c.liuyue.sihua[0].star}; })(),
    {id:"maya",name:"マヤ暦",score:scoreFromSeed(seedBase+"maya"+kin.kin,60),theme:MAYA_THEMES[kin.seal],
     note:"KIN "+kin.kin+" "+MAYA_SEALS[kin.seal]+" 音"+kin.tone},
    (()=>{ const sk=sankuOf(shuku,shukuyoOfDate(date).shuku);
@@ -1257,7 +1265,18 @@ function numerologyResult(p){
     " ― 今年の流れの中で、今月はこの数字のリズムよ"+
     "\nパーソナルデイ："+pd+" ― "+PERSONAL_DAY_MEAN[pd]+
     (p.name&&p.name.trim()?"\n名前の数字："+digitRoot(nameStrokes(p.name,p.strokeOverrides).total)+
-      " ― 名前の響きが持つ数字。呼ばれるたびに背中を押してくれるわ":""));
+      " ― 名前の響きが持つ数字。呼ばれるたびに背中を押してくれるわ":"")+
+    "\nライフパスの活かし方："+({1:"先頭に立つ場面で力を出す数字よ。迷ったら、まず自分で決めて動いてみなさい。",
+      2:"寄り添う場面で力を出す数字よ。聞き役に回ると、場がうまく回るわ。",
+      3:"楽しむ場面で力を出す数字よ。遊び心を忘れないことが、あーたの燃料ね。",
+      4:"整える場面で力を出す数字よ。手順と土台を固めるほど、安心して進めるわ。",
+      5:"変化の場面で力を出す数字よ。新しい場所や人に触れるほど、視野が広がるわ。",
+      6:"育てる場面で力を出す数字よ。誰かのために動くとき、一番輝くのよ。",
+      7:"深める場面で力を出す数字よ。一人の時間で考えを磨くと、答えが見えてくるわ。",
+      8:"形にする場面で力を出す数字よ。目標を数字で置くと、力が集まるの。",
+      9:"手放す場面で力を出す数字よ。終わらせる勇気が、次の巡りを連れてくるわ。"}[digitRoot(lp)]||"")+
+    "\n今日の数字の使い方：パーソナルデイ "+pd+" の日は「"+PERSONAL_DAY_MEAN[pd]+
+    "」無理に逆らわず、そのリズムに用事を合わせると一日が軽くなるわ。");
 }
 function kyuseiResult(p){
   const hm=honmei(p), ys=kyuseiYearStar(new Date().getFullYear());
@@ -1281,7 +1300,12 @@ function kyuseiResult(p){
     "\nラッキーカラーの目安："+({"水":"黒・青","土":"黄・茶","木":"緑","金":"白・金","火":"赤・紫"}[myElem])+
     "（本命星の"+myElem+"の気の色よ。身につけると自分の色を出しやすくなるわ）"+
     "\n星の活かし方："+KYUSEI[hm-1]+"は"+KYUSEI_MEAN[hm-1]+
-    "。その性質を出す場面では、あーたの持ち味が自然に伝わるわ。今年は"+rel);
+    "。その性質を出す場面では、あーたの持ち味が自然に伝わるわ。今年は"+rel+
+    "\n今年の過ごし方：中心星"+KYUSEI[ys-1]+"の年は、"+({"水":"静かに蓄えて、流れを読むのが吉の年よ。急がず、深く潜る時期にしなさい。",
+      "土":"土台を固めるのが吉の年よ。住まいや仕事の基盤を整えると、来年以降が楽になるわ。",
+      "木":"伸びるのが吉の年よ。新しい学びや挑戦の種をまくのに向いているわ。",
+      "金":"磨いて仕上げるのが吉の年よ。お金と約束まわりを整えると、信用が増すわ。",
+      "火":"表に出るのが吉の年よ。発信や人前に立つ場面を増やすと、縁が広がるわ。"}[yearElem]));
 }
 const ZODIAC_ORDER=["牡羊座","牡牛座","双子座","蟹座","獅子座","乙女座","天秤座","蠍座","射手座","山羊座","水瓶座","魚座"];
 function signFromLongitude(lon){
@@ -1390,6 +1414,34 @@ function planetLongitudes(ms){
     return {name:el[0],mean:el[8],longitude:norm,sign:sign.name,degree:sign.degree};
   });
 }
+/* 主要アスペクト（合・六分・四分・三分・衝）の簡易判定。
+   天体の黄経差と許容度（オーブ）で判定する近似よ。 */
+const ASPECT_DEFS=[
+  {name:"合",angle:0,orb:8,mark:"☌",mean:"二つの力が重なって強く出る"},
+  {name:"六分",angle:60,orb:4,mark:"⚹",mean:"工夫次第で活きる、穏やかな追い風"},
+  {name:"四分",angle:90,orb:6,mark:"□",mean:"ぶつかり合いから力が生まれる、鍛えられる配置"},
+  {name:"三分",angle:120,orb:6,mark:"△",mean:"自然に流れて、才能が素直に出る配置"},
+  {name:"衝",angle:180,orb:8,mark:"☍",mean:"向かい合って引き合う、バランスを学ぶ配置"}];
+const BODY_KEYWORD={"太陽":"自分らしさ","月":"心の置き場所","水星":"言葉と学び",
+  "金星":"愛と美しさの感覚","火星":"情熱と行動","木星":"広がりと幸運","土星":"責任と積み重ね"};
+function findAspects(bodies){ // bodies: [{name,longitude}]
+  const found=[];
+  for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
+    let diff=Math.abs(bodies[i].longitude-bodies[j].longitude)%360;
+    if(diff>180)diff=360-diff;
+    for(const def of ASPECT_DEFS){
+      const orb=(bodies[i].name==="太陽"||bodies[i].name==="月"||
+                 bodies[j].name==="太陽"||bodies[j].name==="月")&&def.orb>=6?def.orb+2:def.orb;
+      const dev=Math.abs(diff-def.angle);
+      if(dev<=orb){
+        found.push({a:bodies[i].name,b:bodies[j].name,name:def.name,mark:def.mark,
+          angle:def.angle,dev:Math.round(dev*10)/10,mean:def.mean});
+        break;
+      }
+    }
+  }
+  return found.sort((x,y)=>x.dev-y.dev);
+}
 const SIGN_ELEMENT={"牡羊座":"火","獅子座":"火","射手座":"火","牡牛座":"地","乙女座":"地","山羊座":"地",
   "双子座":"風","天秤座":"風","水瓶座":"風","蟹座":"水","蠍座":"水","魚座":"水"};
 function westernResult(p){
@@ -1409,6 +1461,17 @@ function westernResult(p){
   const score=clamp(60+Math.round(20*Math.sin(age/29.53058867*Math.PI*2))+ (hashStr(p.birth+"west")%11)-5,32,96);
   const ascLine=asc?("上昇宮は"+asc.name+"、人から見たあーたの第一印象ね。"):"";
   const outer=planets.filter(x=>["天王星","海王星","冥王星"].includes(x.name));
+  const birthMs=jstMs(b.date,p.birthTime);
+  const aspectBodies=[{name:"太陽",longitude:sunLongitude(birthMs)},
+    {name:"月",longitude:moonLongitude(birthMs)}]
+    .concat(planets.filter(x=>BODY_KEYWORD[x.name])
+      .map(x=>({name:x.name,longitude:x.longitude})));
+  const aspects=findAspects(aspectBodies);
+  const aspectText=x=>x.a+"と"+x.b+"の"+x.name+"（"+x.mark+"）";
+  const aspectBodyLine=aspects.length
+    ? "いちばん強く出ている角度は"+aspectText(aspects[0])+"。"+aspects[0].mean+"で、"+
+      BODY_KEYWORD[aspects[0].a]+"と"+BODY_KEYWORD[aspects[0].b]+"の結びつきがあーたの個性ね。"
+    : "目立つ角度は少なめで、それぞれの星がマイペースに働く配置よ。";
   const houseOf=signName=>asc?((ZODIAC_ORDER.indexOf(signName)-ZODIAC_ORDER.indexOf(asc.name)+12)%12+1):null;
   const houseLine=asc?("太陽は"+houseOf(sun.name)+"ハウス（"+HOUSE_MEAN[houseOf(sun.name)-1]+"）、"+
     "月は"+houseOf(moon.name)+"ハウス（"+HOUSE_MEAN[houseOf(moon.name)-1]+"）、"+
@@ -1420,11 +1483,14 @@ function westernResult(p){
     "金星は"+venus.sign+"で、愛と美しさの感覚は"+ZODIAC_TRAIT[venus.sign]+"の色を帯びているわ。"+
     "火星は"+mars.sign+"で、情熱の向け先もその色ね。"+
     "世代の星である"+outer.map(x=>x.name+"は"+x.sign).join("、")+"にいて、時代の空気もあーたの配置に刻まれているわ。"+
-    ELEM_LINE[topElem]+
+    aspectBodyLine+ELEM_LINE[topElem]+
     themeLine(sun.theme,"west"+sun.name)),
     "太陽星座："+sun.name+" ― "+ZODIAC_TRAIT[sun.name]+
     "\n月星座："+moon.name+" "+moon.degree+"度 ― "+ZODIAC_TRAIT[moon.name]+"（月の黄経からの近似。境目では隣の星座のこともあるわ）"+
     "\n惑星の配置（近似計算）："+planets.map(x=>x.name+"は"+x.sign+x.degree+"度（"+x.mean+"）").join("、")+
+    "\nアスペクト（星同士の角度・近似計算）："+(aspects.length
+      ? aspects.slice(0,6).map(x=>aspectText(x)+" 誤差"+x.dev+"度 ― "+x.mean).join("／")
+      : "主要な角度は見つからなかったわ")+
     "\n元素のバランス：火 "+elemCount["火"]+"・地 "+elemCount["地"]+"・風 "+elemCount["風"]+"・水 "+elemCount["水"]+
     " ― "+ELEM_LINE[topElem]+
     "\n今日の月の位相："+phase+"（月齢 "+age.toFixed(1)+"）― "+MOON_ADVICE[phase]+"（近似計算）"+
@@ -1485,6 +1551,14 @@ function shichuResult(p){
         return (forward?"順行":"逆行")+"で巡り、いまは"+STEMS[idx%10]+BRANCHES[idx%12]+
           "の大運（10年ごとの巡りの目安。起運の年齢は流派で違うから、参考程度にね）";
       })()):"\n大運の目安：性別を登録すると、10年ごとの巡りの目安も出せるわ")+
+    "\n日主の活かし方："+day.stem+"（"+day.elem+"）の人は、"+({"木":"伸びていく木のように、成長の場に身を置くと力を出すわ。学び続けることが運を育てるのよ。",
+      "火":"火のように、明るく照らす場で力を出すわ。情熱を言葉にして伝えると、人が集まってくるのよ。",
+      "土":"土のように、受け止めて育てる場で力を出すわ。約束を守る積み重ねが、信頼という財産になるのよ。",
+      "金":"金のように、磨いて形にする場で力を出すわ。基準を決めて仕上げる仕事が向いているのよ。",
+      "水":"水のように、流れて適応する場で力を出すわ。柔らかく受け流す知恵が、あーたの武器なのよ。"}[day.elem])+
+    "\n今日の干支との関係：今日は"+today60.stem+today60.branch+"（"+today60.elem+"）の日で、"+
+    "日干"+day.stem+"から見ると"+tenGod(today60.stem)+"（"+TEN_GOD_MEAN[tenGod(today60.stem)]+"）の巡りよ。"+
+    "その力を意識して過ごすと、今日の流れに乗りやすいわ。"+
     "\nコンの読み："+lackLine);
 }
 /* 五格：天格（姓）・人格（姓末+名首）・地格（名）・外格（天+地-人）・総格。
@@ -1574,10 +1648,13 @@ function shiweiResult(p){
     "（"+shiweiPalaceName(c,ln.sihua[2].palaceIdx)+"）、化忌＝"+lnKi.star+"（"+shiweiPalaceName(c,lnKi.palaceIdx)+"）";
   const ly=c.liuyue, lr=c.liuri;
   const lyPalace=shiweiPalaceName(c,ly.branchIdx), lrPalace=shiweiPalaceName(c,lr.branchIdx);
-  const liuyueLine="流月（旧暦"+(ly.leap?"閏":"")+ly.month+"月）：流月命宮は"+lyPalace+"（"+BRANCHES[ly.branchIdx]+"の宮）、主星は"+
-    (ly.stars.length?ly.stars.join("・"):"空宮（対宮を借りる形）")+(ly.aux.length?"、副星は"+ly.aux.join("・"):"");
-  const liuriLine="流日（旧暦"+lr.day+"日）：今日の流日命宮は"+lrPalace+"（"+BRANCHES[lr.branchIdx]+"の宮）、主星は"+
-    (lr.stars.length?lr.stars.join("・"):"空宮（対宮を借りる形）")+(lr.aux.length?"、副星は"+lr.aux.join("・"):"");
+  const sihuaText=list=>list.map(x=>x.kind+"＝"+x.star+"（"+shiweiPalaceName(c,x.palaceIdx)+"）").join("、");
+  const liuyueLine="流月（旧暦"+(ly.leap?"閏":"")+ly.month+"月・"+ly.ganzhi+"）：流月命宮は"+lyPalace+"（"+BRANCHES[ly.branchIdx]+"の宮）、主星は"+
+    (ly.stars.length?ly.stars.join("・"):"空宮（対宮を借りる形）")+(ly.aux.length?"、副星は"+ly.aux.join("・"):"")+
+    "。流月四化は"+sihuaText(ly.sihua);
+  const liuriLine="流日（旧暦"+lr.day+"日・"+lr.ganzhi+"）：今日の流日命宮は"+lrPalace+"（"+BRANCHES[lr.branchIdx]+"の宮）、主星は"+
+    (lr.stars.length?lr.stars.join("・"):"空宮（対宮を借りる形）")+(lr.aux.length?"、副星は"+lr.aux.join("・"):"")+
+    "。流日四化は"+sihuaText(lr.sihua);
   const daxianLine=c.daxianStep<0
     ? "大限："+c.kyoku+"歳から始まるわ。今は童限の時期ね"
     : c.daxianIdx!=null
@@ -1596,7 +1673,11 @@ function shiweiResult(p){
     "流年の化禄は"+lnRoku.star+"について"+shiweiPalaceName(c,lnRoku.palaceIdx)+"を照らし、"+
     "化忌は"+lnKi.star+"について"+shiweiPalaceName(c,lnKi.palaceIdx)+"に課題を置くわ。"+
     "今月の流月命宮は"+lyPalace+"、"+shiweiPalaceMeanSpan(lyPalace,"一か月")+
+    "流月の化禄は"+ly.sihua[0].star+"について"+shiweiPalaceName(c,ly.sihua[0].palaceIdx)+"を照らし、"+
+    "化忌は"+ly.sihua[3].star+"について"+shiweiPalaceName(c,ly.sihua[3].palaceIdx)+"に課題を置くわ。"+
     "今日の流日命宮は"+lrPalace+"で、"+shiweiPalaceMeanSpan(lrPalace,"一日")+
+    "流日の化禄は"+lr.sihua[0].star+"（"+shiweiPalaceName(c,lr.sihua[0].palaceIdx)+"）、"+
+    "化忌は"+lr.sihua[3].star+"（"+shiweiPalaceName(c,lr.sihua[3].palaceIdx)+"）に巡っているのよ。"+
     (c.hourKnown?"":"出生時刻が未登録だから、昼の時刻で仮に計算しているの。時刻が分かると命宮が変わることもあるわよ。")+
     themeLine(theme,"ziwei"+star)),
     "生年月日："+p.birth+"（"+lunarLabel(c.lunar)+(c.lunar.approx?"・近似":"")+"）"+
@@ -1611,9 +1692,13 @@ function shiweiResult(p){
     "化禄の巡る"+shiweiPalaceName(c,lnRoku.palaceIdx)+"では恵みを受け取りやすく、"+
     "化忌の巡る"+shiweiPalaceName(c,lnKi.palaceIdx)+"では丁寧さが要る一年よ。"+
     "\n"+liuyueLine+"\n流月の読み："+shiweiPalaceMeanSpan(lyPalace,"一か月")+
+    "化禄の巡る"+shiweiPalaceName(c,ly.sihua[0].palaceIdx)+"では恵みを受け取りやすく、"+
+    "化忌の巡る"+shiweiPalaceName(c,ly.sihua[3].palaceIdx)+"では丁寧さが要る一か月よ。"+
     "\n"+liuriLine+"\n流日の読み："+shiweiPalaceMeanSpan(lrPalace,"一日")+
     "今日は"+lrPalace+"のテーマを意識して過ごすと、流れに乗りやすいわよ。"+
-    "\n※主星・副星・四化・大限・流年・流月・流日までを読む簡易版よ。");
+    "化禄の巡る"+shiweiPalaceName(c,lr.sihua[0].palaceIdx)+"に小さな恵みが、"+
+    "化忌の巡る"+shiweiPalaceName(c,lr.sihua[3].palaceIdx)+"に今日の課題があるの。"+
+    "\n※主星・副星・四化・大限・流年・流月・流日（四化の巡りまで）を読む簡易版よ。");
 }
 function mayaResult(p){
   const b=birthParts(p), kin=mayaKin(b.date), todayKin=mayaKin(new Date());
@@ -1683,7 +1768,12 @@ function yumeResult(p,inputs){
     : "\n辞書の象徴には当たらなかったけれど、夢の余韻そのものが手がかりよ。")+
     "\n今日の過ごし方：テーマは「"+theme+"」。"+themeAction(theme,"yume"+text)+
     "\n夢日記のすすめ：同じ象徴が繰り返し出てきたら、それは心が何度も送っている手紙よ。"+
-    "日付と一言だけでも書き留めておくと、後で読み返したときに意味がつながるわ。";
+    "日付と一言だけでも書き留めておくと、後で読み返したときに意味がつながるわ。"+
+    "\n気持ちへの手当て："+({"うれしかった":"目覚めが良い日は、心の整理が進んでいる印よ。その軽さを今日の行動に使ってね。",
+      "穏やかだった":"穏やかな余韻は、心のバランスが整っている印よ。良い流れを受け取る準備をしておきなさい。","不思議だった":"不思議な余韻は直感の働きよ。印象に残った場面をメモして、今日は直感を少し信じて動いてみてね。","嬉しかった":"嬉しい夢の余韻は、今日の追い風よ。良い知らせを受け取る準備をしておきなさい。",
+      "怖かった":"怖さの残る夢は、備えを促す合図よ、備えを促す合図よ。気になっていることを一つだけ書き出して、今日できる分だけ手をつけてね。",
+      "悲しかった":"悲しい夢は、心が何かを手放している途中よ。温かい飲み物で一息ついて、自分を労わってあげなさい。",
+      "覚えていない":"気持ちを覚えていない夢も、印象だけは残るものよ。今日は直感を少し信じて動いてみてね。"}[emotion]||"夢の余韻を大事に、今日は心の声に耳を澄ませてね。");
   return makeResult("yume","夢占い","夢からの手紙",score,theme,"夢のキーワード",
     konSay(body+themeLine(theme,"yume"+text)),detail);
 }
@@ -1726,6 +1816,9 @@ function tesouResult(p,inputs){
   const t=types[idx]; const score=clamp(Math.round(45+f.bright*30+f.contrast*20),35,95);
   const bar=v=>{ const n=clamp(Math.round(v*10),0,10);
     return "■".repeat(n)+"□".repeat(10-n)+" "+Math.round(v*100); };
+  const levelWord=v=>v>=0.55?"強め":v>=0.3?"ほどほど":"淡め";
+  const upperEdges=f.upperEdges!=null?f.upperEdges:f.centerEdges;
+  const lowerEdges=f.lowerEdges!=null?f.lowerEdges:f.centerEdges;
   const brightLine=f.bright>=0.6?"明るく開かれた印象の手よ。":f.bright>=0.4?"明るさはほどほどで、落ち着いた印象の手よ。":"少し暗めの画像ね。光の加減でも印象は変わるから、参考程度にね。";
   const edgeLine=f.edges>=0.55?"線の密度が高く、情報量の多い手のひらね。":f.edges>=0.3?"線の密度は中ほどで、読みやすい手のひらよ。":"線はすっきり少なめで、迷いの少ない印象ね。";
   const contrastLine=f.contrast>=0.55?"線と肌の差がはっきりしていて、意思の強さを感じるわ。":
@@ -1734,40 +1827,59 @@ function tesouResult(p,inputs){
     f.centerEdges>=0.3?"中央の線はほどほどで、バランスの取れた手ね。":"中央はすっきりしていて、伸びやかな印象よ。";
   const satLine=f.saturation>=0.35?"色みが豊かで、血色の良さを感じる手ね。":
     f.saturation>=0.18?"色みは自然で、落ち着いた印象よ。":"色みが淡い写りね。照明の色でも変わるから、参考程度にね。";
-  const retake=(f.bright<0.32||f.edges<0.12)
-    ?"\n撮り直しのすすめ："+(f.bright<0.32?"少し暗い写りよ。窓際の明るい場所で撮り直すと、線がよく見えるわ。":
-      "線が淡く写っているわ。手のひら全体が画面いっぱいに入る距離で撮り直してみてね。")
+  const retake=(f.bright<0.32||f.bright>0.88||f.edges<0.12||f.contrast<0.15)
+    ?"\n撮り直しのすすめ："+(f.bright<0.32?"少し暗い写りよ。窓際の明るい場所で、影が落ちないように撮り直すと線がよく見えるわ。":
+      f.bright>0.88?"明るすぎて線が飛んでいるわ。直射日光を避けて、少し日陰で撮り直してみてね。":
+      f.contrast<0.15?"線と肌の差が淡い写りよ。背景を無地にして、手のひらにピントを合わせて撮り直してみてね。":
+      "線が淡く写っているわ。指を軽く開いて、手のひら全体が画面いっぱいに入る距離で撮り直してみてね。")
     :"";
   // 線ごとの読み（特徴量の組み合わせで言い回しを変える）
-  const lifeLine=f.centerEdges>=0.5
-    ? "生命線：中央の線がしっかりしていて、体力と粘りの土台を感じるわ。"
-    : f.centerEdges>=0.3 ? "生命線：ほどよい張りで、無理のないペースを保てる手ね。"
-    : "生命線：すっきりした線で、休むときは休む切り替えが上手な手よ。";
+  const lifeLine=lowerEdges>=0.5
+    ? "生命線：手のひらの下半分の線がしっかりしていて、体力と粘りの土台を感じるわ。長く走れるタイプね。"
+    : lowerEdges>=0.3 ? "生命線：ほどよい張りで、無理のないペースを保てる手ね。睡眠を削らないのが運を守るコツよ。"
+    : "生命線：すっきりした線で、休むときは休む切り替えが上手な手よ。短い休憩をこまめに取るのが合っているわ。";
   const headLine=f.contrast>=0.5
     ? "知能線：線がはっきりしていて、考える力の芯が強いわ。"
     : f.contrast>=0.3 ? "知能線：穏やかな線で、柔らかく考えるタイプね。"
     : "知能線：淡い線は感覚派の印。ひらめきを大事にしてね。";
-  const heartLine=f.saturation>=0.35
-    ? "感情線：色みが豊かで、気持ちの表現が素直な手ね。"
-    : f.saturation>=0.18 ? "感情線：自然な色みで、気持ちの波が穏やかな手よ。"
-    : "感情線：淡い写りだけれど、内に秘めた優しさを感じるわ。";
+  const heartLine=upperEdges>=0.5&&f.saturation>=0.3
+    ? "感情線：手のひらの上半分の線と色みが豊かで、気持ちの表現が素直な手ね。好きなものは好きと言える強さがあるわ。"
+    : upperEdges>=0.3 ? "感情線：上半分の線はほどほどで、気持ちの波が穏やかな手よ。大事な人には言葉で伝えるのが鍵ね。"
+    : "感情線：上半分はすっきりした手で、内に秘めた優しさを感じるわ。気持ちは行動で示すタイプね。";
   const fateLine=f.edges>=0.55
     ? "運命線：線の情報量が多く、道を切り開く力が強いわ。"
     : f.edges>=0.3 ? "運命線：読みやすい線で、進む方向が見えている手ね。"
     : "運命線：すっきりした手のひらで、自由に道を選べるタイプよ。";
+  const moneyLine=(f.saturation+f.edges)/2>=0.45
+    ? "金運線：色みと線の情報量から、お金の巡りを掴む感覚の良さを感じるわ。入ってきたら一部を先に分けておくと、巡りが安定するのよ。"
+    : (f.saturation+f.edges)/2>=0.28
+      ? "金運線：堅実に積み上げるタイプの手ね。大きな一手より、毎月の小さな積み重ねが実を結ぶわ。"
+      : "金運線：すっきりした手で、お金に振り回されにくいタイプよ。使うときは体験に使うと満足が残るわ。";
+  const marriageLine=upperEdges>=0.45&&f.contrast>=0.4
+    ? "結婚線：上半分の線がはっきりしていて、縁を大事に育てる手ね。約束を守る姿勢が、良い縁を引き寄せるわ。"
+    : upperEdges>=0.28
+      ? "結婚線：穏やかな線で、時間をかけて信頼を積むタイプよ。焦らず相手を知る期間が味方になるわ。"
+      : "結婚線：淡い線は、縁に縛られず自由に選べる印よ。自分のペースを大事にしなさいね。";
+  const overallLine="総合の見立て：明るさは"+levelWord(f.bright)+"、線の密度は"+levelWord(f.edges)+
+    "、中央の線は"+levelWord(f.centerEdges)+"。"+(score>=75?"全体に開かれた印象で、いまのあーたの流れは前向きよ。":
+    score>=55?"バランスの取れた手で、無理のないペースが運を育てる時期ね。":
+    "少しお疲れ気味の写りかもしれないわ。今夜は早めに休んで、手のひらを温めてあげなさい。");
   return makeResult("tesou","手相",t[0]+"（"+handLabel+"）",score,t[1],"画像からの試作判定",
     konSay(handLine+"手のひらの画像からは「"+t[0]+"」と読めたわ。"+TESOU_MEAN[t[0]]+
     "ただしこれは画像の特徴量による試作判定で、実際の手相解析ではないの。"+
     "娯楽として楽しんでちょうだいね。"+themeLine(t[1],"tesou"+t[0])),
     "判定："+t[0]+" ― "+TESOU_MEAN[t[0]]+
-    "\n判定の根拠（画像の特徴量）"+
-    "\n明るさ："+bar(f.bright)+" ― "+brightLine+
-    "\n線の密度："+bar(f.edges)+" ― "+edgeLine+
-    "\n中央の線："+bar(f.centerEdges)+" ― "+centerLine+
-    "\nコントラスト："+bar(f.contrast)+" ― "+contrastLine+
-    "\n色み："+bar(f.saturation)+" ― "+satLine+
+    "\n判定の根拠（画像の特徴量。バーは0〜100の目安よ）"+
+    "\n明るさ："+bar(f.bright)+"（"+levelWord(f.bright)+"）― "+brightLine+
+    "\n線の密度："+bar(f.edges)+"（"+levelWord(f.edges)+"）― "+edgeLine+
+    "\n中央の線："+bar(f.centerEdges)+"（"+levelWord(f.centerEdges)+"）― "+centerLine+
+    "\n上半分の線："+bar(upperEdges)+"（"+levelWord(upperEdges)+"）― 感情線まわりの読みに使うわ"+
+    "\n下半分の線："+bar(lowerEdges)+"（"+levelWord(lowerEdges)+"）― 生命線まわりの読みに使うわ"+
+    "\nコントラスト："+bar(f.contrast)+"（"+levelWord(f.contrast)+"）― "+contrastLine+
+    "\n色み："+bar(f.saturation)+"（"+levelWord(f.saturation)+"）― "+satLine+
+    "\n"+overallLine+
     "\n手の情報："+handLabel+"／利き手は"+(dominant==="left"?"左手":"右手")+" ― "+handLine+
-    "\n線ごとの読み\n"+lifeLine+"\n"+headLine+"\n"+heartLine+"\n"+fateLine+retake+
+    "\n線ごとの読み\n"+lifeLine+"\n"+headLine+"\n"+heartLine+"\n"+fateLine+"\n"+moneyLine+"\n"+marriageLine+retake+
     "\n※画像は端末内でのみ処理し、保存・送信しません。");
 }
 
@@ -1798,13 +1910,13 @@ const ZUKAN = {
  numerology:["古代ギリシャのピタゴラスに由来すると言われる数字の占い。生年月日を1桁（マスター数はそのまま）に還元して、性質と周期を読むわ。","このアプリではライフパスと、今年・今日の数字の波を読むわ。数字は性格の断定じゃなく、リズムの目安として受け取ってね。"],
  kyusei:["中国の九星と日本の方位術が結びついた占い。生まれ年の本命星から、年・月・日の巡りと吉方位を読むの。","このアプリでは本命星と今年の中心星の巡り合わせを読むわ。方位の細かい吉凶までは出していないの。"],
  tarot:["中世ヨーロッパのカードが占いに使われるようになったもの。ここでは大アルカナ22枚を過去・現在・未来で読むわ。","このアプリでは過去・現在・未来の3枚で読むわ。逆位置は悪い意味じゃなく、滞りや見直しの合図として読むのよ。"],
- western:["バビロニアからギリシャへ伝わった星の占い。太陽星座・月星座・惑星の配置・上昇宮とハウスで性質を読むの。","このアプリでは太陽・月・水星から冥王星までの星座を近似計算で出し、元素のバランスまで読むわ。出生時刻と出生地（都道府県）を登録すると、恒星時から上昇宮と簡易ハウス（上昇宮の星座を1ハウスとする形）も計算するのよ。"],
+ western:["バビロニアからギリシャへ伝わった星の占い。太陽星座・月星座・惑星の配置・上昇宮とハウスで性質を読むの。","このアプリでは太陽・月・水星から冥王星までの星座を近似計算で出し、星同士の角度（アスペクト）と元素のバランスまで読むわ。出生時刻と出生地（都道府県）を登録すると、恒星時から上昇宮と簡易ハウス（上昇宮の星座を1ハウスとする形）も計算するのよ。"],
  shichu:["中国の干支暦で生年月日時を四つの柱に表す占い。年柱は立春、月柱は節入りで替わるの。","このアプリでは年・月・日・時の柱と五行の配分を読むわ。節入りは太陽黄経で計算しているから、境目の生まれでも柱がずれにくいわよ。"],
  seimei:["名前の画数から運勢を読む日本の占い。天格・人格・地格・外格・総格の五格で、家系・性格・足場・社会運・人生全体を読むの。","このアプリでは姓と名の境目を指定して五格で読むわ。画数は簡易推定を含むけれど、入力画面で手で直せて、直した画数と境目はプロフィールに残るのよ。"],
  eki:["古代中国の『易経』に基づく占い。六十四卦の象徴から、物事の流れの読み方を示すの。","このアプリでは六十四卦の上卦・下卦の象から流れを読むわ。断定じゃなく、構え方のヒントとして受け取ってね。"],
  omikuji:["神社仏閣で引く籤占い。大吉から凶までの言葉を、今日の指針として受け取るものよ。","このアプリでは大吉から凶までの等級と、願い事から争い事までの項目別に読むわ。凶でも前向きに受け取れる文にしてあるのよ。"],
- tesou:["手のひらの線や丘から性質を読む占い。利き手は後天運、反対の手は先天運として読み分けるのが一般的よ。ここでは画像の特徴量による試作判定で、実際の手相解析ではないわ。","このアプリでは撮影する手と利き手を指定して、生命線・知能線・感情線・運命線の読みまで出す試作判定よ。画像は端末内だけで処理するから安心してね。"],
- shiwei:["中国で生まれた星の配置の占い。旧暦の生年月日と出生時刻から命宮を定め、主星・副星・四化・大限・流年・流月・流日を読むの。","このアプリでは主星・副星（左輔・右弼など）・四化・大限に加え、流年・流月・流日の命宮の巡りまで読む簡易版よ。出生時刻と性別が分かると命宮と大限が正確になるわ。"],
+ tesou:["手のひらの線や丘から性質を読む占い。利き手は後天運、反対の手は先天運として読み分けるのが一般的よ。ここでは画像の特徴量による試作判定で、実際の手相解析ではないわ。","このアプリでは撮影する手と利き手を指定して、生命線・知能線・感情線・運命線・金運線・結婚線の読みと、判定の根拠のバー表示まで出す試作判定よ。画像は端末内だけで処理するから安心してね。"],
+ shiwei:["中国で生まれた星の配置の占い。旧暦の生年月日と出生時刻から命宮を定め、主星・副星・四化・大限・流年・流月・流日を読むの。","このアプリでは主星・副星（左輔・右弼など）・四化・大限に加え、流年・流月・流日の命宮と四化の巡りまで読む簡易版よ。出生時刻と性別が分かると命宮と大限が正確になるわ。"],
  maya:["マヤ文明の260日暦（ツォルキン）に基づく占い。KIN・太陽の紋章・銀河の音で日々のリズムを読むの。","このアプリではKIN・太陽の紋章・銀河の音を読むわ。日付の相関は近似で計算しているの。"],
  rune:["古代北欧のルーン文字を使った占い。24の文字それぞれに意味があり、引いた石が手がかりになるわ。","このアプリでは引いた石ひとつの意味と、コンからの助言を読むわ。"],
  yume:["夢の象徴から心の状態を読む占い。キーワード辞書で読み解くから、印象に残った場面を教えてちょうだい。","このアプリでは夢のキーワード辞書で象徴を読み取り、目覚めたときの気持ちと合わせて読むわ。当てはまる象徴が複数あれば、重ねて読むのよ。"],
@@ -1834,7 +1946,11 @@ function compatibilityResult(a,b){
      score>=52?"ペースの違いを認め合うと、ぐっと楽になる組み合わせよ。":
      "ゆっくり育てる相性ね。無理に合わせず、距離感を大事にしなさい。";
   const body="あーたたち、"+nameA+"と"+nameB+"の相性は、数秘・九星・星座・マヤ暦・宿曜を重ねて読んだわ。"+
-    band+themeLine(theme,"compat"+nameA+nameB);
+    band+(score>=80?"感謝を言葉にする習慣が、この響き合いを長持ちさせるわよ。":
+      score>=65?"違いを面白がる余裕が、ふたりを近づけるわよ。":
+      score>=52?"ペースの違いは欠点じゃないの。待ち合う優しさが鍵よ。":
+      "距離感を大事に、ゆっくり信頼を積んでいくのが合っているわよ。")+
+    themeLine(theme,"compat"+nameA+nameB);
   const detail=
     "数秘："+lpA+" × "+lpB+" ― "+(numOk?"数字のリズムが合いやすく、ペースを合わせやすいふたりよ。":"数字のリズムは少し違うけれど、その違いが補い合いになるわ。")+
     "\n九星："+KYUSEI[hmA-1]+" × "+KYUSEI[hmB-1]+" ― "+(kyuOk?"星の巡りが響き合う組み合わせよ。":"星の巡りは別々。方位とタイミングを合わせると楽になるわ。")+
@@ -2000,6 +2116,91 @@ function downloadText(filename,text){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename;
   document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},400);
 }
+/* ---------------- 結果の画像共有（端末内で生成、外部送信なし） ---------------- */
+function wrapCardLines(text,maxChars){
+  const lines=[]; let cur="";
+  for(const ch of String(text||"")){
+    if(ch==="\n"){ lines.push(cur); cur=""; continue; }
+    cur+=ch;
+    if(cur.length>=maxChars){ lines.push(cur); cur=""; }
+  }
+  if(cur) lines.push(cur);
+  return lines;
+}
+function shareCardModel(o){
+  return {kicker:o.kicker||"占い全部入り ― コンの占い処",title:o.title||"",
+    score:o.score,theme:o.theme||"",dateLabel:o.dateLabel||jpDate(todayKey()),
+    lines:wrapCardLines(o.line||"",18).slice(0,5),
+    actionLines:wrapCardLines(o.action||"",20).slice(0,2),
+    subLines:(o.subLines||[]).slice(0,12),
+    footer:"結果は娯楽としてお楽しみください"};
+}
+function drawShareCard(model){
+  const W=1080,H=1350,cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+  const ctx=cv.getContext("2d");
+  ctx.fillStyle="#faf3e3"; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="#8f2a20"; ctx.lineWidth=10; ctx.strokeRect(36,36,W-72,H-72);
+  ctx.strokeStyle="#c9a86a"; ctx.lineWidth=3; ctx.strokeRect(58,58,W-116,H-116);
+  // 鳥居のモチーフ
+  ctx.fillStyle="#b7372a";
+  ctx.fillRect(W/2-150,120,300,26); ctx.fillRect(W/2-118,168,236,18);
+  ctx.fillRect(W/2-104,146,30,120); ctx.fillRect(W/2+74,146,30,120);
+  ctx.textAlign="center"; ctx.fillStyle="#5a4632";
+  ctx.font="34px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  ctx.fillText(model.kicker,W/2,308);
+  ctx.fillStyle="#8f2a20";
+  ctx.font="bold 60px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  ctx.fillText(model.title,W/2,392);
+  ctx.fillStyle="#5a4632"; ctx.font="32px sans-serif";
+  ctx.fillText(model.dateLabel,W/2,442);
+  ctx.fillStyle="#3d2f22"; ctx.font="36px sans-serif";
+  ctx.fillText("今日の追い風度",W/2,512);
+  ctx.fillStyle="#b7372a"; ctx.font="bold 150px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  ctx.fillText(String(model.score),W/2,648);
+  ctx.fillStyle="#274156"; ctx.font="bold 66px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  ctx.fillText("― "+model.theme+" ―",W/2,730);
+  ctx.fillStyle="#3d2f22"; ctx.font="36px 'Hiragino Mincho ProN','Yu Mincho',serif";
+  let y=798;
+  const shownLines=model.subLines.length>6?model.lines.slice(0,2):model.lines.slice(0,3);
+  shownLines.forEach(line=>{ ctx.fillText(line,W/2,y); y+=50; });
+  if(model.subLines.length){
+    y+=10; ctx.font="32px sans-serif"; ctx.fillStyle="#5a4632";
+    const twoCol=model.subLines.length>6;
+    model.subLines.forEach((line,i)=>{
+      if(twoCol){ const col=i%2,row=Math.floor(i/2);
+        ctx.fillText(line,W/2+(col?250:-250),y+row*42); }
+      else ctx.fillText(line,W/2,y+i*42);
+    });
+    y+=(twoCol?Math.ceil(model.subLines.length/2):model.subLines.length)*42;
+  }
+  if(model.actionLines.length){
+    y+=22; ctx.fillStyle="#8f2a20"; ctx.font="bold 34px sans-serif";
+    ctx.fillText("行動指針",W/2,y); y+=48;
+    ctx.fillStyle="#3d2f22"; ctx.font="34px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    (model.subLines.length>6?model.actionLines.slice(0,1):model.actionLines)
+      .forEach(line=>{ ctx.fillText(line,W/2,y); y+=46; });
+  }
+  ctx.fillStyle="#8a7a63"; ctx.font="28px sans-serif";
+  ctx.fillText(model.footer,W/2,H-96);
+  return cv;
+}
+function shareResultImage(model,filename){
+  try{
+    const cv=drawShareCard(model);
+    cv.toBlob(blob=>{
+      if(!blob){ toast("画像を作れなかったわ"); return; }
+      const file=new File([blob],filename,{type:"image/png"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+        navigator.share({files:[file],title:model.title}).catch(()=>{});
+      }else{
+        const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+        a.download=filename; document.body.appendChild(a); a.click();
+        setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},400);
+        toast("画像を保存したわよ");
+      }
+    },"image/png");
+  }catch(e){ toast("画像を作れなかったわ"); }
+}
 function openSheet(html){ const o=$("#overlay"); $("#sheet").innerHTML=html; o.classList.add("show"); $("#sheet").scrollTop=0; }
 function closeSheet(){ $("#overlay").classList.remove("show"); $("#sheet").innerHTML=""; }
 function resultSheetHTML(r,extraButtons){
@@ -2112,8 +2313,10 @@ function showInputForm(m){
       '<p class="small">利き手は後天運（いまの運勢）、反対の手は先天運（素質）として読み分けるわ。両手を見比べるのも楽しいのよ。</p>'+
       '<div class="field"><label for="inPalm">手のひらの画像</label>'+
       '<input type="file" id="inPalm" accept="image/*"></div>'+
-      '<p class="small">撮影のこつ：窓際など明るい場所で、手のひらをカメラに向けて指を軽く開き、'+
-      '手全体が画面いっぱいに入る距離で撮ってちょうだい。影が落ちないようにね。</p>'+
+      '<p class="small">撮影のこつ：①窓際など明るい場所で、直射日光は避ける '+
+      '②手のひらをカメラに向けて指を軽く開く ③手全体が画面いっぱいに入る距離 '+
+      '④背景は無地で、影が落ちないように ⑤ピントは手のひらの中央に。'+
+      'この5つで線がよく写るわ。</p>'+
       '<p class="small">画像は端末内でのみ処理し、保存も外部送信もしません。'+
       '判定は画像の特徴量による試作判定で、実際の手相解析ではありません。</p>'+
       '<div id="palmPreview"></div><p class="small" id="palmHint"></p>';
@@ -2168,10 +2371,12 @@ function showInputForm(m){
       analyzePalm(file,features=>{
         palmFeatures=features;
         hint.textContent=features.bright<0.32
-          ? "少し暗い写りよ。明るい場所で撮り直すと線がよく見えるわ。このまま占うこともできるのよ。"
-          : features.edges<0.12
-            ? "線が淡く写っているわ。手全体が画面いっぱいに入る距離がおすすめよ。このまま占うこともできるの。"
-            : "よく写っているわ。このまま占ってちょうだい。";
+          ? "少し暗い写りよ。明るい場所で、影が落ちないように撮り直すと線がよく見えるわ。このまま占うこともできるのよ。"
+          : features.bright>0.88
+            ? "明るすぎて線が飛んでいるわ。少し日陰で撮り直すのがおすすめよ。このまま占うこともできるの。"
+            : features.edges<0.12||features.contrast<0.15
+              ? "線が淡く写っているわ。背景を無地にして、手全体が画面いっぱいに入る距離がおすすめよ。このまま占うこともできるの。"
+              : "よく写っているわ。このまま占ってちょうだい。";
       });
     });
   }
@@ -2219,19 +2424,23 @@ function analyzePalm(file,done){
         satSum+=mx>0?(mx-mn)/mx:0;
       }
       const mean=sum/(size*size); let varSum=0, edgeSum=0, edgeN=0;
-      let centerSum=0, centerN=0;
+      let centerSum=0, centerN=0, upperSum=0, upperN=0, lowerSum=0, lowerN=0;
       const c0=Math.floor(size*0.3), c1=Math.ceil(size*0.7);
       for(let y=0;y<size;y++)for(let x=0;x<size;x++){ const v=lum[y*size+x]; varSum+=(v-mean)*(v-mean);
         let e=0, en=0;
         if(x+1<size){ e+=Math.abs(v-lum[y*size+x+1]); en++; }
         if(y+1<size){ e+=Math.abs(v-lum[(y+1)*size+x]); en++; }
         if(en){ edgeSum+=e; edgeN+=en;
-          if(x>=c0&&x<c1&&y>=c0&&y<c1){ centerSum+=e/en; centerN++; } } }
+          if(x>=c0&&x<c1&&y>=c0&&y<c1){ centerSum+=e/en; centerN++; }
+          if(x>=c0&&x<c1&&y<size*0.4){ upperSum+=e/en; upperN++; }
+          if(x>=c0&&x<c1&&y>size*0.6){ lowerSum+=e/en; lowerN++; } } }
       const contrast=clamp(Math.sqrt(varSum/(size*size))*2.4,0,1);
       const edges=clamp((edgeSum/edgeN)*7,0,1);
       const centerEdges=clamp((centerN?centerSum/centerN:0)*7,0,1);
       const saturation=clamp(satSum/(size*size),0,1);
-      done({bright:clamp(mean,0,1),contrast,edges,centerEdges,saturation});
+      done({bright:clamp(mean,0,1),contrast,edges,centerEdges,saturation,
+        upperEdges:clamp((upperN?upperSum/upperN:0)*7,0,1),
+        lowerEdges:clamp((lowerN?lowerSum/lowerN:0)*7,0,1)});
     }catch(e){ done({bright:.5,contrast:.5,edges:.5,centerEdges:.5,saturation:.3}); }
     URL.revokeObjectURL(url);
   };
@@ -2287,7 +2496,8 @@ function screenHome(){
     '<div class="small">共通テーマ</div><div class="theme-big">'+esc(f.theme)+'</div>'+
     '<p>'+esc(themeLine(f.theme,"home"+todayKey()))+'</p>'+
     '<div class="action-box"><b>行動指針</b><br>'+esc(themeAction(f.theme,"home"+todayKey()))+'</div>'+
-    '<h3>今日の運勢の根拠（命術7件）</h3>'+groundsHTML(f.parts)+'</div>';
+    '<h3>今日の運勢の根拠（命術7件）</h3>'+groundsHTML(f.parts)+
+    '<button class="btn sub wide" id="shareToday">今日の運勢を画像で保存・共有</button></div>';
   if(!IS_FREE){
     html+='<div class="btnrow"><button class="btn sub" id="goQuestion">質問占い</button>'+
       '<button class="btn sub" id="goCalendar">指定日・月間・年間</button></div>';
@@ -2300,6 +2510,15 @@ function screenHome(){
 }
 function bindHome(){
   const m=$("#goMatomete"); if(m) m.onclick=showMatomete;
+  const sh=$("#shareToday");
+  if(sh) sh.onclick=()=>{
+    const f=dailyFortune(activeProfile(),new Date());
+    shareResultImage(shareCardModel({title:"今日の運勢",score:f.score,theme:f.theme,
+      line:themeLine(f.theme,"home"+todayKey()),
+      action:themeAction(f.theme,"home"+todayKey()),
+      subLines:f.parts.map(x=>x.name+" "+x.score)}),
+      "uranai-today-"+todayKey()+".png");
+  };
   const q=$("#goQuestion"); if(q) q.onclick=()=>goScreen("question");
   const c=$("#goCalendar"); if(c) c.onclick=()=>goScreen("calendar");
   bindDrawModeSeg(document);
@@ -2352,11 +2571,18 @@ function showMatomete(){
     results.map(r=>'<div class="saved-item"><div class="s-head"><b>'+esc(r.methodName)+'</b><span>'+esc(r.title)+'／'+r.score+'</span></div>'+
       '<div class="s-body">テーマ「'+esc(r.theme)+'」\n'+esc(r.body)+'</div></div>').join("")+
     '<div class="btnrow">'+(IS_FREE?'':'<button class="btn" id="matometeSave">全部を仮保存</button>')+
-    '<button class="btn sub" id="matometeCopy">まとめをコピー</button></div>';
+    '<button class="btn sub" id="matometeCopy">まとめをコピー</button></div>'+
+    '<button class="btn ghost wide" id="matometeShare">まとめを画像で保存・共有</button>';
   openSheet(html);
   const sheet=$("#sheet");
   $$("[data-close]",sheet).forEach(b=>b.onclick=closeSheet);
   const ms=$("#matometeSave"); if(ms) ms.onclick=()=>{ results.forEach(saveResult); toast("全部、仮保存したわよ"); };
+  $("#matometeShare").onclick=()=>shareResultImage(shareCardModel({
+    title:"まとめて占う",score,theme:common.theme,
+    line:"いちばん強く出ているのは「"+common.theme+"」よ。"+THEMES[common.theme].line,
+    action:THEMES[common.theme].action,
+    subLines:results.map(r=>r.methodName+" "+r.score)}),
+    "uranai-matomete-"+todayKey()+".png");
   $("#matometeCopy").onclick=()=>copyText(
     "【まとめて占う】今日の追い風度："+score+"\n共通テーマ："+common.theme+"\n行動指針："+THEMES[common.theme].action+"\n\n"+
     results.map(resultToText).join("\n\n"));
@@ -2791,7 +3017,8 @@ if(typeof module!=="undefined"&&module.exports){
     THEME_LINE3,THEME_LINE4,THEME_ACTION3,THEME_ACTION4,DREAM_DICT,DREAM_EMOTIONS,FENG_COLORS,fengColorReading,
     sunLongitude,risshunMs,pillarYearOf,pillarMonthOf,ascendant,moonSign,PREFECTURES,
     moonLongitude,planetLongitudes,SIHUA_TABLE,SHIWEI_PALACE_MEAN,gokaku,splitName,tesouResult,
-    sankuOf,shiweiPalaceName,shiweiPalaceMeanSpan,HOUSE_MEAN,getState:()=>state};
+    sankuOf,shiweiPalaceName,shiweiPalaceMeanSpan,HOUSE_MEAN,findAspects,ASPECT_DEFS,
+    shareCardModel,wrapCardLines,getState:()=>state};
 }
 </script>
 </body>

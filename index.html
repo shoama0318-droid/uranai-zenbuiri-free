@@ -161,23 +161,39 @@ details.zukan summary{min-height:44px}
 .chip.on{background:var(--ai);color:#fff8ec;border-color:var(--ai)}
 /* ---------- draw picker ---------- */
 .draw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+/* 裏面：深い紺地に朱の鳥居と狐耳の紋様。生成り地の表面とは色も柄も変える */
 .draw-card{
   aspect-ratio:3/4.4;border-radius:10px;border:2px solid var(--kin2);position:relative;
   background:
-    radial-gradient(circle at 50% 38%, rgba(230,200,119,.85) 0 16%, transparent 17%),
-    repeating-radial-gradient(circle at 50% 120%, transparent 0 12px, rgba(230,200,119,.25) 12px 13px),
-    linear-gradient(160deg,#33506e,var(--ai2));
+    radial-gradient(circle, rgba(230,200,119,.5) 1.2px, transparent 1.8px) 0 0/14px 14px,
+    repeating-linear-gradient(45deg, rgba(230,200,119,.14) 0 2px, transparent 2px 14px),
+    repeating-linear-gradient(-45deg, rgba(230,200,119,.14) 0 2px, transparent 2px 14px),
+    linear-gradient(160deg,#1d3550,#12263c);
   color:var(--kin2);font-size:22px;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 4px 10px rgba(27,48,69,.35);transition:transform .15s ease;
+  box-shadow:0 4px 10px rgba(27,48,69,.4),inset 0 0 0 3px #12263c,inset 0 0 0 5px rgba(230,200,119,.75);
+  transition:transform .15s ease;
 }
 .draw-card:active{transform:scale(.96)}
-.draw-card.picked{outline:3px solid var(--aka);transform:translateY(-6px);animation:cardFlip .45s ease}
-.draw-card .dc-mark{opacity:.9}
+.draw-card.picked{outline:3px solid var(--aka);transform:translateY(-6px) rotateY(180deg);animation:cardFlip .45s ease}
+.draw-card .dc-back{display:flex;align-items:center;justify-content:center;width:72%;height:72%;
+  border:1.5px solid rgba(230,200,119,.85);border-radius:50%;background:rgba(18,38,60,.55)}
+.draw-card .dc-back svg{width:78%;height:78%}
+.draw-grid-many .draw-card .dc-back{width:84%;height:84%}
+/* 表面：生成り地に朱の枠、札名と意味が見える */
+.face-row{display:flex;gap:8px;justify-content:center;margin:12px 0 4px;flex-wrap:wrap}
+.face-card{flex:1 1 0;min-width:76px;max-width:150px;aspect-ratio:3/4.2;border-radius:11px;
+  background:linear-gradient(165deg,#fffdf6,#fbf0d4);border:2px solid var(--aka);
+  box-shadow:0 4px 10px rgba(143,42,32,.22),inset 0 0 0 3px #fff8e8,inset 0 0 0 4.5px rgba(180,140,60,.6);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:8px 4px;text-align:center;animation:cardFlipIn .55s ease both}
+.face-card .fc-pos{font-size:11px;color:var(--ink2);letter-spacing:.1em}
+.face-card .fc-name{font-size:19px;color:var(--aka2);letter-spacing:.06em;line-height:1.3}
+.face-card .fc-sub{font-size:11.5px;color:var(--ai);line-height:1.4}
 .draw-card .dc-order{position:absolute;top:3px;right:5px;background:var(--aka);color:#fff8ec;
   font-size:11px;font-weight:bold;border-radius:999px;min-width:19px;height:19px;line-height:19px;padding:0 4px}
 .draw-grid-many{grid-template-columns:repeat(6,1fr);gap:6px}
 .draw-grid-many .draw-card{font-size:15px;border-radius:8px}
-@keyframes cardFlip{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-8px) rotateY(90deg)}100%{transform:translateY(-6px) rotateY(0)}}
+@keyframes cardFlip{0%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-8px) rotateY(90deg)}100%{transform:translateY(-6px) rotateY(180deg)}}
 /* ルノルマン9枚引き 3×3展開 */
 .leno-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 4px}
 .leno-cell{background:linear-gradient(160deg,#fffdf6,#fbf0d4);border:1.5px solid var(--kin);border-radius:11px;
@@ -349,7 +365,7 @@ const EDITION = "free";
 const IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "2.2.0";
+const APP_VERSION = "2.2.1";
 const LS_KEY = "uranai-zenbuiri-v1";
 
 /* ---------------- 基本ユーティリティ ---------------- */
@@ -1321,10 +1337,12 @@ function strokeEditorHTML(name,overrides){
   return '<div class="stroke-list">'+rows+'</div>'+
     '<div class="stroke-total">総画 <b id="strokeTotal">'+st.total+'</b> 画</div>'+note;
 }
-function makeResult(methodId,methodName,title,score,theme,headline,body,detail,action){
+function makeResult(methodId,methodName,title,score,theme,headline,body,detail,action,faces){
   const act=action||themeAction(theme,methodId+"|"+theme);
-  return {methodId,methodName,title,score:clamp(Math.round(score),5,99),theme,headline,body,
+  const r={methodId,methodName,title,score:clamp(Math.round(score),5,99),theme,headline,body,
     detail:detail||"",action:act};
+  if(Array.isArray(faces)&&faces.length) r.faces=faces;
+  return r;
 }
 /* 命術7件の日運（今日・指定日・月間・年間の核） */
 function dailyParts(p,date){
@@ -1416,7 +1434,8 @@ function tarotResult(picks){
     "いまの中心は「"+main.mean+"」"+(main.rev?"。少し滞っているけれど、焦らなければ流れは戻るわ。":"。素直に進んでいい流れよ。")+
     (future?"未来の「"+future.name+"」は"+future.mean+"を示しているから、そこへ向けて整えていきなさい。":"")+
     themeLine(theme,"tarot"+main.name));
-  return makeResult("tarot","タロット","「"+main.name+"」が示すもの",score,theme,main.mean,body,detail);
+  return makeResult("tarot","タロット","「"+main.name+"」が示すもの",score,theme,main.mean,body,detail,null,
+    cards.map(c=>({name:c.name,sub:(c.rev?"逆位置":"正位置")+"・"+c.mean,pos:c.pos})));
 }
 function omikujiResult(o){
   const rng=rngFrom("omikuji"+o.level+Date.now());
@@ -1429,7 +1448,8 @@ function omikujiResult(o){
   const body=surprise+konSay("おみくじは「"+o.level+"」。"+OMIKUJI_WORDS[o.level]+
     (o.level==="凶"?"凶は終わりじゃなくて、整え直しの合図よ。落ち込まないで。":THEMES[o.theme].line)+
     "今日のラッキーカラーは"+lucky[0]+"、お守りは"+lucky[1]+"よ。");
-  return makeResult("omikuji","おみくじ",o.level,score,o.theme,OMIKUJI_WORDS[o.level],body,cats);
+  return makeResult("omikuji","おみくじ",o.level,score,o.theme,OMIKUJI_WORDS[o.level],body,cats,null,
+    [{name:o.level,sub:"おみくじ",pos:"引いた札"}]);
 }
 function runeResult(pk){
   const r=RUNES[pk.i]; const score=scoreFromSeed("rune"+pk.i+todayKey()+Math.random(),64);
@@ -1443,7 +1463,7 @@ function runeResult(pk){
     "\n属する組："+aett+" ― "+aettMean+
     "\nコンの読み："+RUNE_ADVICE[pk.i]+
     "\n石との付き合い方：「"+r[0]+"」の"+r[1]+"を、今日のあーたの合言葉にしなさい。迷ったときに思い出すだけで、進む方向が定まるわ。"+
-    "\n今日の実践："+themeAction(r[2],"rune"+pk.i));
+    "\n今日の実践："+themeAction(r[2],"rune"+pk.i),null,[{name:r[0],sub:r[1],pos:"引いた石"}]);
 }
 function ekiResult(pk){
   const name=HEXAGRAMS[pk.hex]; const theme=themeFromSeed("eki"+pk.hex);
@@ -1456,7 +1476,8 @@ function ekiResult(pk){
     "\n卦の構え：外は"+t.upper+"、内は"+t.lower+"。外の流れに合わせつつ、内の土台を崩さないのがこの卦の要よ。"+
     "\n内側の構え（下卦）："+TRIGRAM_NATURE[t.lower]+"心持ちが土台になるわ"+
     "\n外への出方（上卦）："+TRIGRAM_NATURE[t.upper]+"振る舞いが流れに合うわ"+
-    "\n構え方：卦は断定じゃなく、流れへの構え方を示すものよ。今日の行動指針と合わせて受け取ってね");
+    "\n構え方：卦は断定じゃなく、流れへの構え方を示すものよ。今日の行動指針と合わせて受け取ってね",null,
+    [{name:name,sub:"上卦 "+t.upper+"／下卦 "+t.lower,pos:"得た卦"}]);
 }
 
 
@@ -1624,7 +1645,8 @@ function lenormandResult(picks){
   const detail=cards.map(c=>c.pos+"：「"+c.name+"」― "+c.keyword+"。"+c.reading).join("\n")+
     "\n組み合わせの読み：最初の「"+cards[0].name+"」から最後の「"+last.name+"」へ、"+
     "「"+cards[0].keyword+"」が「"+last.keyword+"」に変わっていく流れよ。"+combo;
-  return makeResult("lenormand","ルノルマン","「"+main.name+"」が鍵",score,theme,main.keyword,body,detail);
+  return makeResult("lenormand","ルノルマン","「"+main.name+"」が鍵",score,theme,main.keyword,body,detail,null,
+    cards.map(c=>({name:c.name,sub:c.keyword,pos:c.pos})));
 }
 /* ルノルマン9枚引き（3×3展開）。左列=過去・中央列=現在・右列=未来、
    上段=顕在（表に出ていること）・中段=中心・下段=潜在（水面下）。中央の札が核。 */
@@ -1709,7 +1731,7 @@ function foxOracleResult(picks){
     "引いた札：「"+c[0]+"」― "+c[1]+
     "\nコンの読み："+c[4]+
     "\n今日の過ごし方：「"+c[1]+"」を合言葉にしてみなさい。迷ったときにこの札を思い出すだけで、進む方向が定まるわ"+
-    "\n行動指針の手がかり："+themeAction(c[2],"fox"+c[0]));
+    "\n行動指針の手がかり："+themeAction(c[2],"fox"+c[0]),null,[{name:c[0],sub:c[1],pos:"引いた札"}]);
 }
 
 /* ---------------- 19占術 ---------------- */
@@ -2678,6 +2700,25 @@ function shareResultImage(model,filename){
 }
 function openSheet(html){ const o=$("#overlay"); $("#sheet").innerHTML=html; o.classList.add("show"); $("#sheet").scrollTop=0; }
 function closeSheet(){ $("#overlay").classList.remove("show"); $("#sheet").innerHTML=""; }
+/* 裏面の紋様：朱の鳥居と狐耳。札名や意味は裏面に出さない */
+function cardBackHTML(){
+  return '<span class="dc-back" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false">'+
+   '<path d="M28 30 L20 8 L42 20 Z M72 30 L80 8 L58 20 Z" fill="#e6c877"/>'+
+   '<path d="M14 34 Q50 26 86 34 L86 42 Q50 35 14 42 Z" fill="#c8452f"/>'+
+   '<rect x="22" y="48" width="56" height="6" fill="#c8452f"/>'+
+   '<rect x="30" y="40" width="8" height="48" fill="#c8452f"/>'+
+   '<rect x="62" y="40" width="8" height="48" fill="#c8452f"/>'+
+   '<rect x="46" y="42" width="8" height="12" fill="#e6c877"/></svg></span>';
+}
+function faceCardsHTML(faces){
+  if(!Array.isArray(faces)||!faces.length) return "";
+  return '<div class="face-row" role="img" aria-label="引いた札：'+
+   esc(faces.map(f=>f.name).join("、"))+'">'+faces.map((f,i)=>
+   '<div class="face-card" style="animation-delay:'+(i*120)+'ms">'+
+   (f.pos?'<span class="fc-pos">'+esc(f.pos)+'</span>':"")+
+   '<span class="fc-name">'+esc(f.name)+'</span>'+
+   (f.sub?'<span class="fc-sub">'+esc(f.sub)+'</span>':"")+'</div>').join("")+'</div>';
+}
 function lenoGridHTML(grid){
   if(!Array.isArray(grid)||grid.length!==9) return "";
   return '<div class="leno-grid" role="img" aria-label="ルノルマン9枚引きの盤面。中央は'+esc(grid[4].name)+'">'+
@@ -2693,7 +2734,7 @@ function resultSheetHTML(r,extraButtons){
    '<div class="result-score">今日の追い風度 <b>'+r.score+'</b></div>'+
    '<div class="meter result-meter"><i style="width:'+r.score+'%"></i></div></div>'+
    '<div class="theme-big">'+esc(r.theme)+'</div>'+
-   lenoGridHTML(r.grid)+
+   faceCardsHTML(r.faces)+lenoGridHTML(r.grid)+
    konBlock(r.body)+
    (r.detail?'<div class="detail-box">'+esc(r.detail).replace(/\n/g,"<br>")+'</div>':"")+
    '<div class="action-box"><b>行動指針</b><br>'+esc(r.action)+'</div>'+
@@ -2744,7 +2785,7 @@ function drawItems(deckId,pickCount,onDone,opts){
    '<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
    '<h2>'+esc(deck.label)+'</h2>'+konBlock(konSay((opts.pickLabel||deck.pickLabel)+"。直感で選ぶのが一番よ。"))+
    '<div class="draw-grid'+(shown.length>12?" draw-grid-many":"")+'">'+shown.map((it,i)=>
-     '<button type="button" class="draw-card" data-idx="'+i+'" aria-label="裏向きの札 '+(i+1)+'"><span class="dc-mark">'+esc(deck.back)+'</span></button>').join("")+
+     '<button type="button" class="draw-card" data-idx="'+i+'" aria-label="裏向きの札 '+(i+1)+'">'+cardBackHTML()+'</button>').join("")+
    '</div><p class="small" id="drawHint">'+hintText()+'</p>');
   const sheet=$("#sheet");
   $$("[data-close]",sheet).forEach(b=>b.onclick=closeSheet);
@@ -3407,10 +3448,11 @@ function screenSettings(){
     '<input type="file" id="importSave" accept="application/json,.json" style="display:none"></div>';
   html+='<div class="notice"><b>表記について</b><br>'+
     '・占い結果は娯楽としてお楽しみください。病気・死・金銭などを断定するものではありません。<br>'+
+    '・西洋占星術（惑星・月・アスペクト・ハウスを含む）と四柱推命は近似計算です。節入りは太陽黄経で計算しますが、境目では結果が変わる場合があります。<br>'+
+    '・紫微斗数・宿曜占星術は旧暦換算（閏月対応）による簡易版で、四化は一つの流派表に固定しています。<br>'+
     '・手相は画像の特徴量による試作判定で、実際の手相解析ではありません。<br>'+
-    '・西洋占星術・四柱推命は近似計算です（節入りは太陽黄経で計算）。紫微斗数・宿曜占星術は旧暦換算（閏月対応）による簡易版です。<br>'+
-    '・姓名判断の画数は簡易推定を含みます（入力画面で手で直せます）。<br>'+
-    '・入力した名前・生年月日・質問文・画像は端末内でのみ扱い、外部へ送信しません。<br>'+
+    '・姓名判断の画数は、辞書にない字を推定します（入力画面で手で直せます）。<br>'+
+    '・入力した名前・生年月日・出生地・質問文・画像などは端末内でのみ扱い、外部へ送信しません。<br>'+
     '占い全部入り ― コンの占い処 '+(IS_FREE?"無料版":"製品版")+' v'+APP_VERSION+'</div>';
   return html;
 }
@@ -3679,7 +3721,7 @@ if(typeof module!=="undefined"&&module.exports){
     sankuOf,shiweiPalaceName,shiweiPalaceMeanSpan,HOUSE_MEAN,findAspects,ASPECT_DEFS,
     shareCardModel,wrapCardLines,seasonalInfo,greeting,shouldShowOnboarding,onboardingHTML,
     ZODIAC12,branchRelation,zodiac12Result,ANGEL_DIGITS,angelNumberResult,LENORMAND,lenormandResult,
-    LENORMAND9_POS,lenormand9Result,playSound,reducedMotion,FOX_ORACLE,foxOracleResult,
+    LENORMAND9_POS,lenormand9Result,playSound,reducedMotion,FOX_ORACLE,foxOracleResult,cardBackHTML,faceCardsHTML,resultSheetHTML,
     sanitizeHistory,recordTodayHistory,historySeries,historyHTML,STROKE_DICT,getState:()=>state};
 }
 </script>

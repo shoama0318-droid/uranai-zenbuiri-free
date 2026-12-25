@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>占い全部入り ― コンの占い処</title>
-<meta name="description" content="15の占術と今日の運勢を、稲荷の巫女風・狐占い師コンがまとめて読む単体HTML占いソフト。">
+<meta name="description" content="19の占術と今日の運勢を、稲荷の巫女風・狐占い師コンがまとめて読む単体HTML占いソフト。">
 <meta name="theme-color" content="#8f2a20">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -118,16 +118,16 @@ p{line-height:1.75;margin:6px 0}
 .grounds li b{color:var(--aka2);white-space:nowrap}
 .grounds .g-name{color:var(--ai);letter-spacing:.06em}
 /* ---------- method grid ---------- */
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0}
 .method{
-  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px 10px;min-height:92px;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 3px 7px;min-height:76px;
   text-align:center;box-shadow:0 2px 8px rgba(60,40,15,.12);position:relative;
 }
-.method .m-icon{font-size:26px;line-height:1.2;color:var(--aka)}
-.method .m-name{font-size:13.5px;letter-spacing:.06em;margin-top:3px;color:var(--ink)}
-.method .m-sub{font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.method .m-icon{font-size:21px;line-height:1.15;color:var(--aka)}
+.method .m-name{font-size:12.5px;letter-spacing:0;margin-top:2px;color:var(--ink);line-height:1.3}
+.method .m-sub{font-size:10.5px;color:var(--ink2);margin-top:1px;line-height:1.35}
 .method.locked{opacity:.55}
-.method .lock{position:absolute;top:5px;right:7px;font-size:11.5px;color:var(--kin)}
+.method .lock{position:absolute;top:3px;right:5px;font-size:10px;color:var(--kin)}
 /* ---------- forms ---------- */
 .field{margin:10px 0}
 .field label{display:block;font-size:13px;letter-spacing:.1em;color:var(--ai);margin-bottom:5px}
@@ -255,8 +255,8 @@ body.font-large p{font-size:16px}
 body.font-large .btn{font-size:16.5px}
 body.font-large .detail-box{font-size:15.5px}
 body.font-large .grounds li{font-size:15px}
-body.font-large .method .m-name{font-size:15px}
-body.font-large .method .m-sub{font-size:12.5px}
+body.font-large .method .m-name{font-size:13.5px}
+body.font-large .method .m-sub{font-size:11px}
 body.font-large nav button{font-size:12.5px}
 body.font-large .saved-item .s-body{font-size:14.5px}
 body.font-large .notice{font-size:14.5px}
@@ -281,7 +281,7 @@ body.font-large h3{font-size:16.5px}
 .onboard-steps i.on{background:var(--aka)}
 .onboard-title{font-size:19px;letter-spacing:.1em;color:var(--ai);text-align:center;margin:8px 0 4px}
 @media (max-width:380px){
-  .grid{grid-template-columns:repeat(3,1fr)}
+  .grid{grid-template-columns:repeat(4,1fr);gap:6px}
   .kon-face{flex-basis:74px;width:74px}
   .score-num{font-size:62px}
   .theme-big{font-size:25px}
@@ -324,7 +324,7 @@ const EDITION = "free";
 const IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "2.0.0";
+const APP_VERSION = "2.1.0";
 const LS_KEY = "uranai-zenbuiri-v1";
 
 /* ---------------- 基本ユーティリティ ---------------- */
@@ -1315,8 +1315,13 @@ const DRAW_DECKS = {
     build(picks){ return runeResult(picks[0]); } },
   eki:{ label:"易の筮竹", back:"☰", pickCount:1, pickLabel:"筮竹の束をひとつ選んでちょうだい",
     prepare(rng){ return shuffle(rng,Array.from({length:16},()=>({hex:Math.floor(rng()*64)}))); },
-    build(picks){ return ekiResult(picks[0]); } }
-  /* 追加例（将来）: lenormand:{...}, foxOracle:{...} */
+    build(picks){ return ekiResult(picks[0]); } },
+  lenormand:{ label:"ルノルマンカード", back:"❀", pickCount:3, pickLabel:"3枚選んでちょうだい（状況・鍵・流れ）",
+    prepare(rng){ return shuffle(rng,LENORMAND.map((c,i)=>({i}))); },
+    build(picks){ return lenormandResult(picks); } },
+  foxoracle:{ label:"狐オラクルカード", back:"狐", pickCount:1, pickLabel:"心に決めた1枚を引いてちょうだい",
+    prepare(rng){ return shuffle(rng,FOX_ORACLE.map((c,i)=>({i}))); },
+    build(picks){ return foxOracleResult(picks); } }
 };
 function rollOmikuji(rng){
   const total=OMIKUJI.reduce((a,o)=>a+o.w,0); let x=rng()*total;
@@ -1387,7 +1392,209 @@ function ekiResult(pk){
     "\n構え方：卦は断定じゃなく、流れへの構え方を示すものよ。今日の行動指針と合わせて受け取ってね");
 }
 
-/* ---------------- 15占術 ---------------- */
+
+/* ---------------- 干支占い（十二生肖） ---------------- */
+const ZODIAC12 = [
+ ["子","ねずみ","機転が利いて、蓄えるのが上手","金運","小さな工夫を積み重ねる力"],
+ ["丑","うし","粘り強く、歩みを止めない","守り","時間を味方につける力"],
+ ["寅","とら","思い切りが良く、前に出る","挑戦","勢いを切り開く力"],
+ ["卯","うさぎ","穏やかで、場の空気を読む","愛情","柔らかく人を和ませる力"],
+ ["辰","たつ","大きく構えて、流れを起こす","変化","停滞を打ち破る力"],
+ ["巳","へび","静かに観察し、機を待つ","直感","本質を見抜く力"],
+ ["午","うま","明るく駆けて、場を引っ張る","挑戦","人を巻き込む熱の力"],
+ ["未","ひつじ","優しく寄り添い、育てる","愛情","安心感を生む力"],
+ ["申","さる","器用で、変化にすばやく応じる","学び","新しいやり方を試す力"],
+ ["酉","とり","きちんと整え、実りを集める","収穫","仕上げて形にする力"],
+ ["戌","いぬ","誠実で、約束を守り抜く","守り","信頼を積み上げる力"],
+ ["亥","いのしし","まっすぐに進み、迷いがない","決断","目標へ突き進む力"]];
+function branchRelation(a,b){ // a=自分の干支index, b=相手の干支index
+  if(a===b) return {name:"同じ干支",adj:4,line:"自分の色が強く出る巡りよ。持ち味をそのまま出してちょうだい。"};
+  const sango=[[8,0,4],[5,9,1],[2,6,10],[11,3,7]];
+  if(sango.some(g=>g.includes(a)&&g.includes(b)))
+    return {name:"三合",adj:12,line:"三合の巡り合わせ。力を貸し合える、頼もしい追い風よ。"};
+  const roku=[[0,1],[2,11],[3,10],[4,9],[5,8],[6,7]];
+  if(roku.some(g=>g.includes(a)&&g.includes(b)))
+    return {name:"六合",adj:10,line:"六合の巡り合わせ。結びつきが深まる、穏やかな追い風よ。"};
+  if((a+6)%12===b)
+    return {name:"冲",adj:-10,line:"冲の巡り合わせ。ぶつかりやすい分、変化のきっかけにもなるわ。無理に押し切らないでね。"};
+  const gai=[[0,7],[1,6],[2,5],[3,4],[8,11],[9,10]];
+  if(gai.some(g=>g.includes(a)&&g.includes(b)))
+    return {name:"害",adj:-6,line:"害の巡り合わせ。小さな行き違いに気をつけて、言葉を丁寧に選んでね。"};
+  return {name:"平",adj:0,line:"大きな波のない、平らかな巡りよ。自分のペースを守ってちょうだい。"};
+}
+function zodiac12Result(p){
+  const b=birthParts(p);
+  const birthYear=pillarYearOf(b.date,p.birthTime);
+  const myIdx=((birthYear-4)%12+12)%12;
+  const me=ZODIAC12[myIdx];
+  const now=new Date();
+  const yearIdx=((pillarYearOf(now)-4)%12+12)%12;
+  const yearZ=ZODIAC12[yearIdx];
+  const today60=sexagenaryDay(now);
+  const todayIdx=BRANCHES.indexOf(today60.branch);
+  const todayZ=ZODIAC12[todayIdx];
+  const relYear=branchRelation(myIdx,yearIdx);
+  const relToday=branchRelation(myIdx,todayIdx);
+  const score=clamp(62+relYear.adj+relToday.adj+((hashStr(p.birth+"zodiac12"+todayKey())%9)-4),30,97);
+  const theme=relToday.adj>=10?"収穫":relToday.adj<=-6?"守り":me[3];
+  const good=ZODIAC12.filter((z,i)=>i!==myIdx&&branchRelation(myIdx,i).adj>=10)
+    .map(z=>z[0]+"（"+z[1]+"）").join("・");
+  const careful=ZODIAC12[(myIdx+6)%12];
+  const body=konSay("干支は「"+me[0]+"（"+me[1]+"）」。"+me[2]+"性質で、"+me[4]+"が持ち味よ。"+
+    "今年は"+yearZ[0]+"（"+yearZ[1]+"）年で、あーたとは「"+relYear.name+"」の巡り。"+relYear.line+
+    "今日は"+today60.stem+today60.branch+"の日、干支は"+todayZ[0]+"（"+todayZ[1]+"）で「"+relToday.name+"」よ。"+
+    themeLine(theme,"zodiac12"+me[0]));
+  return makeResult("zodiac12","干支占い",me[0]+"（"+me[1]+"）年生まれ",score,theme,me[2],body,
+    "生年の干支："+pillarYear(birthYear)+"（立春を年の境とする）― "+me[2]+"性質"+
+    "\n持ち味："+me[4]+"。その力を出す場面では、あーたらしさが自然に伝わるわ"+
+    "\n今年の干支："+yearZ[0]+"（"+yearZ[1]+"）年 ― あーたとは「"+relYear.name+"」。"+relYear.line+
+    "\n今日の干支："+today60.stem+today60.branch+"の日（"+todayZ[1]+"）― 「"+relToday.name+"」。"+relToday.line+
+    "\n相性の良い干支："+good+" ― 三合・六合で力を貸し合える相手よ"+
+    "\n気をつけたい干支："+careful[0]+"（"+careful[1]+"）― 冲の相手。ぶつかる日は距離を置くのも知恵よ"+
+    "\n干支の活かし方："+me[1]+"の年回りは12年周期。巡りが良い年は種をまき、冲の年は整える、と使い分けると流れに乗れるわ");
+}
+
+/* ---------------- エンジェルナンバー ---------------- */
+const ANGEL_DIGITS = {
+ "0":["始まりと無限","守り","何もないところから、巡りが始まる数字よ。焦らず、まっさらな気持ちで受け取ってね。"],
+ "1":["始まりと意志","決断","一歩を踏み出す合図の数字よ。迷いを置いて、自分の意志で選んでちょうだい。"],
+ "2":["調和と信頼","対話","人と寄り添う数字よ。急がず、信じて待つ姿勢が流れを整えるわ。"],
+ "3":["表現と楽しさ","挑戦","楽しさが鍵の数字よ。感じたことを言葉や形にして、外へ出してみなさい。"],
+ "4":["土台と安定","整理","足場を固める数字よ。暮らしと仕事の土台を整えると、安心が増すわ。"],
+ "5":["変化と自由","変化","風向きが変わる数字よ。新しい選択肢に、少しだけ心を開いてみてね。"],
+ "6":["愛情と育み","愛情","身近な人を大切にする数字よ。優しさの循環が、あーたを守ってくれるわ。"],
+ "7":["内省と探求","学び","静かに深める数字よ。一人の時間で考えを磨くと、答えが見えてくるわ。"],
+ "8":["豊かさと実現","金運","実りを受け取る数字よ。やってきたことを形にして、遠慮なく受け取ってね。"],
+ "9":["完成と手放し","収穫","一区切りの数字よ。終わらせる勇気が、次の巡りを連れてくるわ。"]};
+function angelNumberResult(p,inputs){
+  const raw=String((inputs&&inputs.angelNumber)||"").replace(/[^0-9]/g,"");
+  const num=raw||"111";
+  const digits=num.split("");
+  const root=digitRoot(digits.reduce((a,d)=>a+ +d,0));
+  const main=ANGEL_DIGITS[digits[0]];
+  const rootMean=ANGEL_DIGITS[String(root)];
+  const allSame=digits.every(d=>d===digits[0]);
+  const ascending=digits.length>=3&&digits.every((d,i)=>i===0||+d===(+digits[i-1]+1)%10);
+  const descending=digits.length>=3&&digits.every((d,i)=>i===0||+d===(+digits[i-1]+9)%10);
+  const palindrome=digits.length>=3&&num===digits.slice().reverse().join("");
+  const pattern=allSame?{name:"同じ数字の繰り返し",adj:10,
+      line:"同じ数字が並ぶのは、合図が強く出ているしるしよ。その数字の意味を、今日の合言葉にしなさい。"}:
+    ascending?{name:"階段のように増える並び",adj:8,
+      line:"数字が階段のように増える並びは、少しずつ上向く流れのしるしよ。焦らず一段ずつね。"}:
+    descending?{name:"階段のように減る並び",adj:2,
+      line:"数字が階段のように減る並びは、力を抜いて整える時期のしるしよ。荷物を下ろしてちょうだい。"}:
+    palindrome?{name:"左右対称の並び",adj:6,
+      line:"左右対称の並びは、バランスを取り直す合図よ。行き過ぎているところを、少し戻してね。"}:
+    {name:"数字の組み合わせ",adj:4,
+      line:"並んだ数字それぞれの意味を重ねて読むのが、この数字の受け取り方よ。"};
+  const score=clamp(scoreFromSeed("angel"+num+todayKey(),60+pattern.adj),32,97);
+  const theme=rootMean[1];
+  const uniq=[...new Set(digits)];
+  const body=konSay("気になった数字は「"+num+"」ね。最初の数字 "+digits[0]+" は「"+main[0]+"」。"+main[2]+
+    "全体を足して還元すると "+root+"、「"+rootMean[0]+"」がこの数字の芯よ。"+pattern.line+
+    themeLine(theme,"angel"+num));
+  return makeResult("angel","エンジェルナンバー","数字「"+num+"」",score,theme,rootMean[0],body,
+    "見た数字："+num+" ― "+pattern.name+
+    "\n並びの読み："+pattern.line+
+    uniq.map(d=>"\n数字 "+d+"「"+ANGEL_DIGITS[d][0]+"」："+ANGEL_DIGITS[d][2]).join("")+
+    "\n還元した数字："+root+"「"+rootMean[0]+"」― "+rootMean[2]+
+    "\n受け取り方：数字は断定じゃなく、気づきのきっかけよ。今日一日、「"+rootMean[0]+"」を意識して過ごしてみなさい");
+}
+
+/* ---------------- ルノルマンカード（36枚、読みは自作） ---------------- */
+const LENORMAND = [
+ ["騎手","知らせと動き","変化",1,"新しい知らせや、動き出すきっかけが近づいているわ。身軽に構えてちょうだい。"],
+ ["クローバー","小さな幸運","収穫",1,"ささやかな幸運が転がっているわ。見逃さず、素直に受け取ってね。"],
+ ["船","旅と広がり","変化",1,"視野を広げる時期よ。少し遠くを見るだけで、選択肢が増えるわ。"],
+ ["家","居場所と安心","守り",1,"居場所を整えることが力になるわ。帰る場所を心地よくしなさい。"],
+ ["木","成長と健康","休息",1,"ゆっくり育つものに目を向けて。体と心の根っこを大事にする時期よ。"],
+ ["雲","迷いと霧","整理",-1,"見通しが少し曇っているわ。決断を急がず、霧が晴れるのを待ってね。"],
+ ["蛇","回り道と知恵","直感",-1,"まっすぐ進めない時は、知恵で回り道を選びなさい。焦りは禁物よ。"],
+ ["棺","区切りと終わり","決断",-1,"終わらせることで始まるものがあるわ。古い荷物を置いてちょうだい。"],
+ ["花束","喜びと贈り物","愛情",1,"喜びを受け取る時期よ。誰かの好意を、遠慮なく受け取ってね。"],
+ ["鎌","切り分けと決断","決断",-1,"思い切って切り分ける場面よ。迷いを断つと、流れが澄んでくるわ。"],
+ ["鞭","繰り返しと議論","対話",-1,"同じことでぶつかりやすいわ。言い方を変えるだけで、空気が変わるのよ。"],
+ ["鳥","会話と噂","対話",0,"言葉が飛び交う時期よ。聞く耳を持ちつつ、噂には振り回されないでね。"],
+ ["子ども","始まりと素直さ","挑戦",1,"初心に戻るのが吉よ。素直な気持ちで、小さく始めてみなさい。"],
+ ["狐","用心と駆け引き","守り",-1,"うまい話には用心して。自分の目で確かめる姿勢が、あーたを守るわ。"],
+ ["熊","力と頼れる存在","守り",1,"頼れる力があるわ。抱え込まず、大きな背中に預けるのも知恵よ。"],
+ ["星","希望と導き","直感",1,"希望の光が見えているわ。目標を言葉にすると、道が定まるのよ。"],
+ ["コウノトリ","変化と移動","変化",1,"環境が動く兆しよ。変化を怖がらず、荷物を軽くしておいてね。"],
+ ["犬","友情と忠実さ","愛情",1,"信頼できる相手がそばにいるわ。感謝を言葉にして伝えてちょうだい。"],
+ ["塔","組織と距離","整理",0,"少し距離を置いて眺める時期よ。全体像が見えると、判断が澄むわ。"],
+ ["庭園","人との集まり","対話",1,"人と集まる場に縁があるわ。顔を出すだけで、流れが開けるのよ。"],
+ ["山","壁と停滞","守り",-1,"越えるのに時間のかかる壁よ。無理に登らず、迂回路を探してね。"],
+ ["道","選択と分岐","決断",0,"分かれ道に立っているわ。どちらも間違いじゃないの。心が軽い方を選びなさい。"],
+ ["ねずみ","消耗と心配","休息",-1,"小さな消耗が積もっているわ。心配の種をひとつずつ潰して、休んでね。"],
+ ["心臓","愛情と情熱","愛情",1,"心が動くことに素直でいて。情熱が、あーたの原動力になるわ。"],
+ ["指輪","約束と結びつき","愛情",1,"約束や結びつきが鍵よ。大事な取り決めを、丁寧に扱ってちょうだい。"],
+ ["本","学びと秘密","学び",0,"まだ開いていないページがあるわ。調べることで、答えが近づくのよ。"],
+ ["手紙","連絡と文書","対話",0,"連絡や文書に大事な手がかりよ。返事を後回しにしないでね。"],
+ ["男性","身近な男性・行動","挑戦",0,"行動する側のエネルギーが出ているわ。考えるより、まず動いてみなさい。"],
+ ["女性","身近な女性・受容","愛情",0,"受け取る側のエネルギーが出ているわ。焦らず、流れを受け止めてちょうだい。"],
+ ["ユリ","穏やかさと成熟","休息",1,"穏やかに成熟していく時期よ。急がず、品のある選択を心がけてね。"],
+ ["太陽","成功と活力","挑戦",1,"明るい追い風よ。表に出て、力を発揮してちょうだい。"],
+ ["月","評判と直感","直感",1,"直感が冴える時期よ。夜の静かな時間に、大事な気づきがあるわ。"],
+ ["鍵","解決と手がかり","決断",1,"鍵はもう手の中にあるわ。あとは回すだけよ、思い切ってね。"],
+ ["魚","豊かさと巡り","金運",1,"お金や物の巡りが良い時期よ。丁寧に扱うほど、巡りが良くなるわ。"],
+ ["錨","安定と継続","守り",1,"腰を据えて続けることが力になるわ。あーたの安定感が武器よ。"],
+ ["十字架","試練と学び","学び",-1,"少し重い課題の時期よ。でも、越えた分だけ力になるの。無理はしないでね。"]];
+function lenormandResult(picks){
+  const pos=["いまの状況","鍵になること","この先の流れ"];
+  const cards=picks.map((pk,i)=>{const c=LENORMAND[pk.i];
+    return {i:pk.i,name:c[0],keyword:c[1],theme:c[2],tone:c[3],reading:c[4],pos:pos[i]||""};});
+  const main=cards[1]||cards[0], last=cards[cards.length-1];
+  const score=clamp(62+cards.reduce((a,c)=>a+c.tone*9,0)+((cards[0].i*3)%5)-2,30,97);
+  const theme=commonTheme(cards.map(c=>({theme:c.theme,score:60}))).theme;
+  const good=cards.filter(c=>c.tone>0).length, hard=cards.filter(c=>c.tone<0).length;
+  const combo=good>=2?"明るい札が並んでいるわ。流れに乗って進んでちょうだい。":
+    hard>=2?"少し重い札が並んでいるけれど、鍵の札が道を示しているわ。焦らず整えてね。":
+    "明暗が混ざる並びよ。良いところを伸ばし、重いところは整える、それで十分よ。";
+  const body=konSay("引いたのは"+cards.map(c=>c.pos+"に「"+c.name+"」").join("、")+"よ。"+
+    "鍵は「"+main.name+"」、"+main.keyword+"を示しているわ。"+main.reading+
+    "この先は「"+last.name+"」で、"+last.keyword+"へ向かう流れね。"+combo+
+    themeLine(theme,"lenormand"+main.name));
+  const detail=cards.map(c=>c.pos+"：「"+c.name+"」― "+c.keyword+"。"+c.reading).join("\n")+
+    "\n組み合わせの読み：最初の「"+cards[0].name+"」から最後の「"+last.name+"」へ、"+
+    "「"+cards[0].keyword+"」が「"+last.keyword+"」に変わっていく流れよ。"+combo;
+  return makeResult("lenormand","ルノルマン","「"+main.name+"」が鍵",score,theme,main.keyword,body,detail);
+}
+
+/* ---------------- 狐オラクルカード（コンのオリジナル20枚） ---------------- */
+const FOX_ORACLE = [
+ ["稲荷の鈴","合図に気づく","直感",1,"鈴の音みたいな小さな合図が、あーたのそばで鳴っているわ。偶然の一致を見逃さないでね。"],
+ ["三日月の尾","満ちていく途中","学び",1,"まだ満ちきっていない月よ。途中であることを、恥ずかしがらなくていいの。育っている最中よ。"],
+ ["朝露の鳥居","新しい始まり","挑戦",1,"朝の鳥居をくぐるような、新しい始まりの札よ。清々しい気持ちで一歩を踏み出してちょうだい。"],
+ ["囲炉裏の火","温める時間","休息",1,"囲炉裏の火みたいに、温める時間が要るわ。今夜は自分を温めて、ゆっくり休んでね。"],
+ ["帰り道の灯り","帰る場所","守り",1,"帰り道を照らす灯りの札よ。あーたには帰る場所があるの。無理に遠くへ行かなくて大丈夫。"],
+ ["稲穂の約束","実りの予感","収穫",1,"稲穂が頭を垂れる前の札よ。実りは近づいているわ。焦らず、約束を守って待ってね。"],
+ ["雨上がりの石段","足元を確かめる","整理",0,"雨上がりの石段は滑りやすいわ。足元を確かめながら、一歩ずつ進んでちょうだい。"],
+ ["迷子の子狐","助けを求める","対話",0,"迷子の子狐の札よ。分からない時は、素直に助けを求めていいの。それが近道になるわ。"],
+ ["古い鍵束","開く扉を選ぶ","決断",1,"鍵束の中に、開くべき扉の鍵があるわ。全部開けようとせず、ひとつ選んで回してね。"],
+ ["月見の盃","味わう余裕","休息",1,"月を見ながら一杯、そんな余裕の札よ。忙しさの中でも、味わう時間を忘れないでね。"],
+ ["風の尻尾","流れに乗る","変化",1,"風に尻尾をなびかせる札よ。流れに逆らわず、軽やかに乗ってみなさい。"],
+ ["隠れ里の地図","自分だけの道","学び",0,"隠れ里への地図は、人には見えない道よ。あーただけのやり方を、大事にしてちょうだい。"],
+ ["白い羽根","軽やかな知らせ","対話",1,"白い羽根が舞い降りる札よ。軽やかな知らせや、嬉しい連絡が近づいているわ。"],
+ ["夕焼けの社","一日の締めくくり","休息",0,"夕焼けの社の札よ。今日はここまで、と区切る勇気が、明日を良くするの。"],
+ ["冬の囲い","守って蓄える","守り",0,"冬の囲いの札よ。今は広げるより、守って蓄える時期。春に芽吹く力を貯めてね。"],
+ ["春の芽吹き","芽生える力","挑戦",1,"春の芽吹きの札よ。小さな芽が出ているわ。水をやって、大事に育ててちょうだい。"],
+ ["川辺の蛍","小さな光","直感",1,"川辺の蛍みたいな、小さな光の札よ。大きな答えじゃなく、小さな手がかりを集めてね。"],
+ ["星屑の砂","積み重ね","収穫",1,"星屑みたいな小さな砂の積み重ねの札よ。あーたの積んできたものは、ちゃんと光っているわ。"],
+ ["扉の向こう","未知への一歩","変化",0,"扉の向こうはまだ見えないわ。怖くて当然よ。でも、開けた先にしかない景色があるの。"],
+ ["コンの笑顔","大丈夫の合図","愛情",1,"コンが笑っている札よ。大丈夫、あーたは思っているよりうまくやれているわ。その調子でね。"]];
+function foxOracleResult(picks){
+  const c=FOX_ORACLE[picks[0].i];
+  const score=clamp(64+c[3]*11+((picks[0].i*5)%7)-3,34,97);
+  const body=konSay("コンからの札は「"+c[0]+"」。"+c[1]+"を示す札よ。"+c[4]+
+    themeLine(c[2],"foxline"+c[0]));
+  return makeResult("foxoracle","狐オラクル","「"+c[0]+"」",score,c[2],c[1],body,
+    "引いた札：「"+c[0]+"」― "+c[1]+
+    "\nコンの読み："+c[4]+
+    "\n今日の過ごし方：「"+c[1]+"」を合言葉にしてみなさい。迷ったときにこの札を思い出すだけで、進む方向が定まるわ"+
+    "\n行動指針の手がかり："+themeAction(c[2],"fox"+c[0]));
+}
+
+/* ---------------- 19占術 ---------------- */
 function numerologyResult(p){
   const b=birthParts(p);
   const lp=lifePath(p), py=personalYear(p,new Date().getFullYear()), pd=personalDay(p,new Date());
@@ -2040,11 +2247,15 @@ const METHODS = [
  {id:"rune",name:"ルーン",icon:"ᚱ",sub:"ルーンストーン",draw:"rune"},
  {id:"yume",name:"夢占い",icon:"夢",sub:"夢のキーワード",inputs:"yume",run:(p,i)=>yumeResult(p,i)},
  {id:"fengshui",name:"風水",icon:"風",sub:"方角と部屋",inputs:"fengshui",run:(p,i)=>fengshuiResult(p,i)},
- {id:"shukuyo",name:"宿曜占星術",icon:"宿",sub:"27宿と三九秘法",run:(p,i)=>shukuyoResult(p)}
+ {id:"shukuyo",name:"宿曜占星術",icon:"宿",sub:"27宿と三九秘法",run:(p,i)=>shukuyoResult(p)},
+ {id:"zodiac12",name:"干支占い",icon:"支",sub:"生年の干支と巡り",run:(p,i)=>zodiac12Result(p)},
+ {id:"angel",name:"エンジェルナンバー",label:"エンジェル<br>ナンバー",icon:"✧",sub:"気になる数字",inputs:"angel",run:(p,i)=>angelNumberResult(p,i)},
+ {id:"lenormand",name:"ルノルマン",icon:"札",sub:"36枚の絵札3枚",draw:"lenormand"},
+ {id:"foxoracle",name:"狐オラクル",icon:"狐",sub:"コンのオリジナル",draw:"foxoracle"}
 ];
 const METHOD_BY_ID = {}; METHODS.forEach(m=>METHOD_BY_ID[m.id]=m);
 // まとめて占う対象外（追加入力が要るもの）
-const MATOMETE_EXCLUDED = ["yume","tesou","fengshui"]; // 相性は占術一覧外のため別途表示
+const MATOMETE_EXCLUDED = ["yume","tesou","fengshui","angel"]; // 相性は占術一覧外のため別途表示
 function methodAllowed(id){ return !IS_FREE || FREE_METHODS.includes(id); }
 function screenAllowed(id){ return !IS_FREE || FREE_SCREENS.includes(id); }
 
@@ -2063,7 +2274,11 @@ const ZUKAN = {
  rune:["古代北欧のルーン文字を使った占い。24の文字それぞれに意味があり、引いた石が手がかりになるわ。","このアプリでは引いた石ひとつの意味と、コンからの助言を読むわ。"],
  yume:["夢の象徴から心の状態を読む占い。キーワード辞書で読み解くから、印象に残った場面を教えてちょうだい。","このアプリでは夢のキーワード辞書で象徴を読み取り、目覚めたときの気持ちと合わせて読むわ。当てはまる象徴が複数あれば、重ねて読むのよ。"],
  fengshui:["中国発祥の環境学。方角と部屋の整え方で、気の巡りを良くする考え方よ。","このアプリでは方角の気・部屋ごとの整え方に加え、その場所の色と五行の相生・相剋まで読むわ。まずは5分の手入れから始めるのがおすすめよ。"],
- shukuyo:["インドから中国・日本へ伝わった、月が27の宿を巡る暦の占い。旧暦の生まれ月日から本命宿を出すの。","このアプリでは旧暦換算（閏月対応）で本命宿と今日の宿を出し、三九秘法（命・業・胎、栄・親・友・衰・安・危・成・壊）で巡りを読むわ。相性占いにも宿の巡りを使っているのよ。"]
+ shukuyo:["インドから中国・日本へ伝わった、月が27の宿を巡る暦の占い。旧暦の生まれ月日から本命宿を出すの。","このアプリでは旧暦換算（閏月対応）で本命宿と今日の宿を出し、三九秘法（命・業・胎、栄・親・友・衰・安・危・成・壊）で巡りを読むわ。相性占いにも宿の巡りを使っているのよ。"],
+ zodiac12:["十二支の動物で生まれ年の性質と、年・日の巡り合わせを読む占い。三合・六合・冲・害の関係で相性を見るの。","このアプリでは生年の干支（立春を年の境とする）と、今年・今日の干支との巡り合わせを読むわ。相性の良い干支も出すのよ。"],
+ angel:["繰り返し見る数字に意味を見いだす占い。時計やレシートで気になった数字を手がかりにするの。","このアプリでは気になる数字を入力してもらい、数字ごとの意味と並び方、還元した数字の芯をコンが読むわ。読みはコン流の自作よ。"],
+ lenormand:["19世紀ヨーロッパで広まった36枚の絵札の占い。日常の物や動物の絵柄を組み合わせて、具体的な流れを読むの。","このアプリでは36枚から3枚を引き、いまの状況・鍵になること・この先の流れで読むわ。札の読みはコン流の自作よ。"],
+ foxoracle:["コンが作ったオリジナルのオラクルカードよ。稲荷の社や狐の暮らしにちなんだ20枚で、今日の合言葉を受け取るの。","このアプリでは20枚から1枚を引き、札の言葉と今日の過ごし方を読むわ。迷った日の合言葉にちょうだい。"]
 };
 
 /* ---------------- 相性占い ---------------- */
@@ -2418,9 +2633,9 @@ function runMethod(methodId){
 }
 function showPromo(){
   openSheet('<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
-   konBlock(konSay("そこから先は製品版のお楽しみよ。15占術全部のまとめて占うと、相性・質問まで、コンが全部読んであげるわ。"))+
+   konBlock(konSay("そこから先は製品版のお楽しみよ。19占術全部のまとめて占うと、相性・質問まで、コンが全部読んであげるわ。"))+
    '<div class="promo"><div class="p-title">占い全部入り 製品版</div>'+
-   '<p>15占術全部のまとめて占う＋相性占い＋質問占い<br>指定日・月間・年間運勢＋仮保存と最終まとめ</p></div>');
+   '<p>19占術全部のまとめて占う＋相性占い＋質問占い<br>指定日・月間・年間運勢＋仮保存と最終まとめ</p></div>');
   $$("[data-close]",$("#sheet")).forEach(b=>b.onclick=closeSheet);
 }
 function showInputForm(m){
@@ -2447,6 +2662,10 @@ function showInputForm(m){
       '<div class="field"><label for="inColor">その場所で目立つ色（任意）</label><select id="inColor">'+
       '<option value="">色は選ばない</option>'+
       Object.keys(FENG_COLORS).map(c=>'<option>'+c+'</option>').join("")+'</select></div>';
+  }else if(m.inputs==="angel"){
+    inner='<div class="field"><label for="inAngel">気になる数字</label>'+
+      '<input type="text" id="inAngel" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="例：1111" autocomplete="off"></div>'+
+      '<p class="small">時計やレシートで繰り返し見た数字、気になった数字を入れてちょうだい。入力した内容は端末内でのみ扱い、外部へ送信しません。</p>';
   }else if(m.inputs==="tesou"){
     inner='<div class="btnrow"><div class="field" style="flex:1"><label for="inHand">撮影する手</label>'+
       '<select id="inHand"><option value="right">右手</option><option value="left">左手</option></select></div>'+
@@ -2540,6 +2759,10 @@ function showInputForm(m){
       const dream=$("#inDream").value.trim();
       if(!dream){ toast("夢の内容を教えてちょうだい"); return; }
       showResult(yumeResult(p,{dream,emotion:$("#inDreamEmotion").value}));
+    }else if(m.inputs==="angel"){
+      const num=$("#inAngel").value.replace(/[^0-9]/g,"");
+      if(!num){ toast("数字を入れてちょうだい"); return; }
+      showResult(angelNumberResult(p,{angelNumber:num}));
     }else if(m.inputs==="fengshui"){
       showResult(fengshuiResult(p,{direction:$("#inDir").value,room:$("#inRoom").value,color:$("#inColor").value}));
     }else if(m.inputs==="tesou"){
@@ -2650,7 +2873,7 @@ function screenHome(){
       '<button class="btn sub" id="goCalendar">指定日・月間・年間</button></div>';
   }else{
     html+='<div class="promo"><div class="p-title">製品版では全部読めるわ</div>'+
-      '<p>15占術全部のまとめて占う＋相性・質問＋月間・年間運勢。<br>無料版は今日の運勢と数秘術・タロット・おみくじよ。</p></div>';
+      '<p>19占術全部のまとめて占う＋相性・質問＋月間・年間運勢。<br>無料版は今日の運勢と数秘術・タロット・おみくじよ。</p></div>';
   }
   html+='<p class="small">占い結果は娯楽としてお楽しみください。西洋占星術・四柱推命は近似計算、紫微斗数・宿曜占星術は旧暦換算による簡易版です。</p>';
   return html;
@@ -2672,14 +2895,14 @@ function bindHome(){
 }
 function screenMethods(){
   let html='<h2>占術を選んでちょうだい</h2>'+
-    konBlock(konSay(IS_FREE?"無料版では数秘術・タロット・おみくじが読めるわ。":"15占術、どれから読もうかしら。引く占術は設定の引き方に従うわよ。"));
+    konBlock(konSay(IS_FREE?"無料版では数秘術・タロット・おみくじが読めるわ。":"19占術、どれから読もうかしら。引く占術は設定の引き方に従うわよ。"));
   if(IS_FREE){
     html+='<button class="btn wide" id="goMatomete2">まとめて占う（3占術）</button>'+
       '<p class="small">数秘術・タロット・おみくじを全部読んで、共通テーマまで出すわ。'+
       '引く占術は、引き方の設定が「自分で選ぶ」でも、まとめて占うの中では自動処理で進むわ。</p>';
   }else{
     html+='<button class="btn wide" id="goMatomete2">まとめて占う（可能なもの全部）</button>'+
-      '<p class="small">夢占い・手相・風水・相性占いは追加入力が要るため、まとめて占うの対象外よ。'+
+      '<p class="small">夢占い・手相・風水・エンジェルナンバー・相性占いは追加入力が要るため、まとめて占うの対象外よ。'+
       '引く占術は、引き方の設定が「自分で選ぶ」でも、まとめて占うの中では自動処理で進むわ。</p>';
   }
   html+='<div class="grid">'+METHODS.map(m=>{
@@ -2687,7 +2910,7 @@ function screenMethods(){
     return '<button type="button" class="method'+(locked?" locked":"")+'" data-method="'+m.id+
       '" aria-label="'+esc(m.name)+(locked?"（製品版で使えます）":"")+'">'+
       (locked?'<span class="lock">製品版</span>':"")+
-      '<div class="m-icon">'+esc(m.icon)+'</div><div class="m-name">'+esc(m.name)+'</div>'+
+      '<div class="m-icon">'+esc(m.icon)+'</div><div class="m-name">'+(m.label||esc(m.name))+'</div>'+
       '<div class="m-sub">'+esc(m.sub)+'</div></button>';
   }).join("")+'</div>';
   if(!IS_FREE){
@@ -2715,7 +2938,7 @@ function showMatomete(){
     konBlock(konSay((IS_FREE?"数秘術・タロット・おみくじ、3占術全部読んだわ。":"可能な占術を全部読んだわ。")+"いちばん強く出ているのは「"+common.theme+"」よ。"+THEMES[common.theme].line))+
     '<div class="action-box"><b>行動指針</b><br>'+esc(THEMES[common.theme].action)+'</div>'+
     themeCountsHTML(results)+
-    (IS_FREE?'':'<p class="small">夢占い・手相・風水・相性占いは追加入力が要るため対象外よ。</p>')+
+    (IS_FREE?'':'<p class="small">夢占い・手相・風水・エンジェルナンバー・相性占いは追加入力が要るため対象外よ。</p>')+
     results.map(r=>'<div class="saved-item"><div class="s-head"><b>'+esc(r.methodName)+'</b><span>'+esc(r.title)+'／'+r.score+'</span></div>'+
       '<div class="s-body">テーマ「'+esc(r.theme)+'」\n'+esc(r.body)+'</div></div>').join("")+
     '<div class="btnrow">'+(IS_FREE?'':'<button class="btn" id="matometeSave">全部を仮保存</button>')+
@@ -2948,7 +3171,7 @@ function screenZukan(){
   html+=ids.map(id=>{const m=METHOD_BY_ID[id];
     return '<details class="zukan"><summary>'+esc(m.icon)+'　'+esc(m.name)+'</summary>'+
       '<div class="z-body"><p>'+esc(ZUKAN[id][0])+'</p><p>'+esc(ZUKAN[id][1]||"")+'</p></div></details>';}).join("");
-  if(IS_FREE) html+='<div class="promo"><div class="p-title">製品版では15占術全部の図鑑が読めるわ</div></div>';
+  if(IS_FREE) html+='<div class="promo"><div class="p-title">製品版では19占術全部の図鑑が読めるわ</div></div>';
   return html;
 }
 
@@ -3109,7 +3332,7 @@ function shouldShowOnboarding(){ return !state.settings || state.settings.onboar
 function onboardingHTML(step){
   const steps=[
     {title:"コンの占い処へようこそ",
-     body:konSay("ここは15占術をまとめて読める占い処よ。まずはあーたのことを少しだけ教えてちょうだい。登録は端末の中だけ、外部には出ないわ。"),
+     body:konSay("ここは19占術をまとめて読める占い処よ。まずはあーたのことを少しだけ教えてちょうだい。登録は端末の中だけ、外部には出ないわ。"),
      main:"次へ",sub:"案内を飛ばす"},
     {title:"プロフィールを登録してね",
      body:konSay("名前と生年月日を登録すると、今日の運勢も各占術もあーた専用の読みになるの。出生時刻や出生地は、分かる範囲で大丈夫よ。"),
@@ -3241,6 +3464,7 @@ if(typeof module!=="undefined"&&module.exports){
     moonLongitude,planetLongitudes,SIHUA_TABLE,SHIWEI_PALACE_MEAN,gokaku,splitName,tesouResult,
     sankuOf,shiweiPalaceName,shiweiPalaceMeanSpan,HOUSE_MEAN,findAspects,ASPECT_DEFS,
     shareCardModel,wrapCardLines,seasonalInfo,greeting,shouldShowOnboarding,onboardingHTML,
+    ZODIAC12,branchRelation,zodiac12Result,ANGEL_DIGITS,angelNumberResult,LENORMAND,lenormandResult,FOX_ORACLE,foxOracleResult,
     sanitizeHistory,recordTodayHistory,historySeries,historyHTML,STROKE_DICT,getState:()=>state};
 }
 </script>

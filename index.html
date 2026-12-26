@@ -130,6 +130,7 @@ p{line-height:1.75;margin:6px 0}
 .method .m-sub{font-size:10.5px;color:var(--ink2);margin-top:1px;line-height:1.35}
 .method.locked{opacity:.55}
 .method .lock{position:absolute;top:3px;right:5px;font-size:10px;color:var(--kin)}
+.method .lock svg{width:11px;height:11px;vertical-align:-1px;margin-right:2px}
 /* ---------- forms ---------- */
 .field{margin:10px 0}
 .field label{display:block;font-size:13px;letter-spacing:.1em;color:var(--ai);margin-bottom:5px}
@@ -362,11 +363,89 @@ body.font-large h3{font-size:16.5px}
    無料版の範囲は FREE_METHODS / FREE_SCREENS を変えるだけで調整できる。
    ============================================================ */
 const EDITION = "free";
-const IS_FREE = EDITION === "free";
+let IS_FREE = EDITION === "free";
 const FREE_METHODS = ["numerology", "tarot", "omikuji"]; // 無料版で使える占術（仮構成）
 const FREE_SCREENS = ["home", "methods", "zukan", "settings"]; // 無料版で使える画面（仮構成）
-const APP_VERSION = "2.2.1";
+const APP_VERSION = "2.3.0";
 const LS_KEY = "uranai-zenbuiri-v1";
+
+/* Unlock code: full features are built into the free edition and
+   unlocked with a buyer code. Only a SHA-256 hash is stored here. */
+/*UNLOCK_STRINGS_START*/
+const U = {
+  konLine: "そこから先は製品版のお楽しみよ。購入者向けファイルにある解除コードを入れてちょうだい。全部の占術と相性・質問まで、コンが読んであげるわ。",
+  promoTitle: "占い全部入り 製品版",
+  promoDesc: "全占術のまとめて占う＋相性占い＋質問占い<br>指定日・月間・年間運勢＋仮保存と最終まとめ",
+  codeLabel: "解除コード",
+  placeholder: "例：KON-XXXX-XXXX",
+  unlockBtn: "解除する",
+  openBtn: "解除コードを入力する",
+  buyHtml: "まだの方はこちらから：<a href=\"https://sho-ss.itch.io/uranai-zenbuiri\" target=\"_blank\" rel=\"noopener\">itch.ioで購入</a>／<a href=\"https://kurashi-keisan00.booth.pm/items/9514996\" target=\"_blank\" rel=\"noopener\">BOOTHで購入</a>",
+  note: "解除コードは購入者向けファイルの中にあります。解除状態はこの端末内にだけ保存されます。",
+  success: "解除できたわ。全部の占術が使えるようになったわよ",
+  error: "コードが合わないみたい。もう一度確かめてちょうだい",
+  settingsTitle: "製品版の解除",
+  statusLocked: "いまは無料版よ。購入者向けファイルの解除コードを入れると、全占術が使えるようになるわ。",
+  statusUnlocked: "製品版が解除済みよ。全占術が使えるわ。",
+  reenter: "機種変更のときは、新しい端末で同じコードをもう一度入れてちょうだい。",
+  badgeFree: "無料版",
+  badgeFull: "製品版",
+  titleBase: "占い全部入り ― コンの占い処",
+  titleFreeSuffix: "（無料版）",
+  lockLabel: "製品版",
+  navSuffix: "の画面"
+};
+/*UNLOCK_STRINGS_END*/
+const UNLOCK_HASH = "4626120a52aff7f91849ea40b39632f363fc717d80ebc081724a74e6a29f771e";
+const UNLOCK_SALT = "uranai-unlock-ja:";
+const UNLOCK_KEY = LS_KEY + "-unlock";
+
+function sha256Hex(ascii){
+  function rr(v,a){return (v>>>a)|(v<<(32-a));}
+  var maxWord=Math.pow(2,32),result="",words=[],asciiBitLength=ascii.length*8;
+  var hash=sha256Hex.h=sha256Hex.h||[],k=sha256Hex.k=sha256Hex.k||[];
+  var primeCounter=k.length,isComposite={};
+  for(var candidate=2;primeCounter<64;candidate++){
+    if(!isComposite[candidate]){
+      for(var i=0;i<313;i+=candidate){isComposite[i]=candidate;}
+      hash[primeCounter]=(Math.pow(candidate,.5)*maxWord)|0;
+      k[primeCounter++]=(Math.pow(candidate,1/3)*maxWord)|0;
+    }
+  }
+  ascii+="\x80";
+  while(ascii.length%64-56) ascii+="\x00";
+  for(var i=0;i<ascii.length;i++){
+    var j=ascii.charCodeAt(i); if(j>>8) return "";
+    words[i>>2]|=j<<((3-i)%4)*8;
+  }
+  words[words.length]=(asciiBitLength/maxWord)|0;
+  words[words.length]=asciiBitLength;
+  for(var j=0;j<words.length;){
+    var w=words.slice(j,j+=16),oldHash=hash;
+    hash=hash.slice(0,8);
+    for(var i=0;i<64;i++){
+      var w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4];
+      var temp1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]
+        +(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]
+          +(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      var temp2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(temp1+temp2)|0].concat(hash);
+      hash[4]=(hash[4]+temp1)|0;
+    }
+    for(var i=0;i<8;i++){hash[i]=(hash[i]+oldHash[i])|0;}
+  }
+  for(var i=0;i<8;i++){
+    for(var j=3;j+1;j--){
+      var b=(hash[i]>>(j*8))&255;
+      result+=((b<16)?"0":"")+b.toString(16);
+    }
+  }
+  return result;
+}
+function normalizeUnlockCode(s){return String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function unlockCodeValid(code){const n=normalizeUnlockCode(code);return n.length>=8 && sha256Hex(UNLOCK_SALT+n)===UNLOCK_HASH;}
+function isUnlocked(){try{return unlockCodeValid(localStorage.getItem(UNLOCK_KEY)||"");}catch(e){return false;}}
+if(EDITION==="free" && isUnlocked()) IS_FREE=false;
 
 /* ---------------- 基本ユーティリティ ---------------- */
 const $ = (sel, el) => (el || document).querySelector(sel);
@@ -2861,12 +2940,49 @@ function runMethod(methodId){
   if(m.inputs){ showInputForm(m); return; }
   const r=m.run(p,{}); if(r) showResult(r);
 }
+function unlockFormHTML(){
+  return '<div class="field"><label>'+U.codeLabel+'</label>'+
+    '<input type="text" class="unlock-code" placeholder="'+U.placeholder+'" '+
+    'autocomplete="off" autocapitalize="characters" spellcheck="false"></div>'+
+    '<button type="button" class="btn wide unlock-btn">'+U.unlockBtn+'</button>'+
+    '<p class="small">'+U.buyHtml+'</p>'+
+    '<p class="small">'+U.note+'</p>';
+}
+function bindUnlockForm(root){
+  const btn=$(".unlock-btn",root), input=$(".unlock-code",root);
+  if(!btn||!input) return;
+  btn.onclick=()=>tryUnlock(input.value);
+  input.onkeydown=e=>{ if(e.key==="Enter") tryUnlock(input.value); };
+}
+function tryUnlock(code){
+  if(!unlockCodeValid(code)){ if(typeof document!=="undefined") toast(U.error); return false; }
+  try{ localStorage.setItem(UNLOCK_KEY,normalizeUnlockCode(code)); }catch(e){}
+  IS_FREE=false; NAV=NAV_FULL;
+  try{
+    if(typeof document!=="undefined" && document.getElementById("app")){
+      buildNav(); refreshEditionChrome(); closeSheet(); render();
+    }
+  }catch(e){}
+  if(typeof document!=="undefined") toast(U.success);
+  return true;
+}
+function unlockSettingsHTML(){
+  if(EDITION!=="free") return "";
+  const unlocked=!IS_FREE;
+  return '<div class="card"><h3 style="margin-top:0">'+U.settingsTitle+'</h3>'+
+    '<p class="small">'+(unlocked?U.statusUnlocked:U.statusLocked)+'</p>'+
+    unlockFormHTML()+
+    '<p class="small">'+U.reenter+'</p></div>';
+}
 function showPromo(){
-  openSheet('<button class="sheet-close" data-close aria-label="閉じる">×</button>'+
-   konBlock(konSay("そこから先は製品版のお楽しみよ。19占術全部のまとめて占うと、相性・質問まで、コンが全部読んであげるわ。"))+
-   '<div class="promo"><div class="p-title">占い全部入り 製品版</div>'+
-   '<p>19占術全部のまとめて占う＋相性占い＋質問占い<br>指定日・月間・年間運勢＋仮保存と最終まとめ</p></div>');
-  $$("[data-close]",$("#sheet")).forEach(b=>b.onclick=closeSheet);
+  openSheet('<button class="sheet-close" data-close aria-label="close">×</button>'+
+   konBlock(konSay(U.konLine))+
+   '<div class="promo"><div class="p-title">'+U.promoTitle+'</div>'+
+   '<p>'+U.promoDesc+'</p></div>'+unlockFormHTML());
+  const sheet=$("#sheet");
+  $$("[data-close]",sheet).forEach(b=>b.onclick=closeSheet);
+  bindUnlockForm(sheet);
+  const input=$(".unlock-code",sheet); if(input&&input.focus) input.focus();
 }
 function showInputForm(m){
   const p=activeProfile(); let inner="";
@@ -3053,10 +3169,10 @@ function themeCountsHTML(results){
 
 /* ---------------- 画面 ---------------- */
 let currentScreen="home";
-const NAV = IS_FREE
-  ? [["home","☀","今日"],["methods","✦","占う"],["zukan","巻","図鑑"],["settings","⚙","設定"]]
-  : [["home","☀","今日"],["methods","✦","占う"],["question","？","質問"],["calendar","暦","運勢暦"],
+const NAV_FREE = [["home","☀","今日"],["methods","✦","占う"],["zukan","巻","図鑑"],["settings","⚙","設定"]];
+const NAV_FULL = [["home","☀","今日"],["methods","✦","占う"],["question","？","質問"],["calendar","暦","運勢暦"],
      ["compat","♥","相性"],["saved","札","仮保存"],["settings","⚙","設定"]];
+let NAV = IS_FREE ? NAV_FREE : NAV_FULL;
 function greeting(date){
   const now=date||new Date(), h=now.getHours();
   let base;
@@ -3104,6 +3220,7 @@ function screenHome(){
   }else{
     html+='<div class="promo"><div class="p-title">製品版では全部読めるわ</div>'+
       '<p>19占術全部のまとめて占う＋相性・質問＋月間・年間運勢。<br>無料版は今日の運勢と数秘術・タロット・おみくじよ。</p></div>';
+    html+='<button type="button" class="btn wide" data-unlock-open>'+U.openBtn+'</button>';
   }
   html+='<p class="small">占い結果は娯楽としてお楽しみください。西洋占星術・四柱推命は近似計算、紫微斗数・宿曜占星術は旧暦換算による簡易版です。</p>';
   return html;
@@ -3139,7 +3256,7 @@ function screenMethods(){
     const locked=!methodAllowed(m.id);
     return '<button type="button" class="method'+(locked?" locked":"")+'" data-method="'+m.id+
       '" aria-label="'+esc(m.name)+(locked?"（製品版で使えます）":"")+'">'+
-      (locked?'<span class="lock">製品版</span>':"")+
+      (locked?'<span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'+U.lockLabel+'</span>':"")+
       '<div class="m-icon">'+esc(m.icon)+'</div><div class="m-name">'+(m.label||esc(m.name))+'</div>'+
       '<div class="m-sub">'+esc(m.sub)+'</div></button>';
   }).join("")+'</div>';
@@ -3403,12 +3520,13 @@ function screenZukan(){
   html+=ids.map(id=>{const m=METHOD_BY_ID[id];
     return '<details class="zukan"><summary>'+esc(m.icon)+'　'+esc(m.name)+'</summary>'+
       '<div class="z-body"><p>'+esc(ZUKAN[id][0])+'</p><p>'+esc(ZUKAN[id][1]||"")+'</p></div></details>';}).join("");
-  if(IS_FREE) html+='<div class="promo"><div class="p-title">製品版では19占術全部の図鑑が読めるわ</div></div>';
+  if(IS_FREE){ html+='<div class="promo"><div class="p-title">製品版では19占術全部の図鑑が読めるわ</div></div>'; html+='<button type="button" class="btn wide" data-unlock-open>'+U.openBtn+'</button>'; }
   return html;
 }
 
 function screenSettings(){
   let html='<h2>設定</h2>';
+  html+=unlockSettingsHTML();
   html+='<div class="card"><h3 style="margin-top:0">カードの引き方（全占術共通）</h3>'+drawModeSegHTML()+
     '<p class="small">「自分で選ぶ」は裏向きのカード／札を並べてタップで選ぶ方式、'+
     '「自動処理」は自動で引く方式よ。設定は次回も覚えているわ。</p></div>';
@@ -3479,6 +3597,7 @@ function profileFormHTML(p){
     '<button class="btn ghost" id="pfCancel">やめる</button></div>';
 }
 function bindSettings(){
+  bindUnlockForm(document);
   bindDrawModeSeg(document);
   $$("[data-sound]").forEach(b=>b.onclick=()=>{
     state.settings.sound=b.dataset.sound==="on"; persist(); render();
@@ -3678,10 +3797,23 @@ function registerServiceWorker(){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   }catch(err){ /* 同梱ファイルがない環境では黙って通常動作 */ }
 }
+function buildNav(){
+  $("#bottomNav").innerHTML=NAV.map(n=>
+    '<button type="button" data-screen="'+n[0]+'" aria-label="'+n[2]+U.navSuffix+'"><span class="n-icon" aria-hidden="true">'+n[1]+'</span>'+n[2]+'</button>').join("");
+  $$("#bottomNav button").forEach(b=>b.onclick=()=>goScreen(b.dataset.screen));
+}
+function refreshEditionChrome(){
+  $("#editionBadge").textContent=IS_FREE?U.badgeFree:U.badgeFull;
+  document.title=U.titleBase+(IS_FREE?U.titleFreeSuffix:"");
+}
 function init(){
   registerServiceWorker();
   // 効果音：最初のタップでAudioContextを起こし、ボタンには小さな木魚の音を添える
   document.addEventListener("pointerdown",()=>ensureAudio(),{once:true});
+  document.addEventListener("click",e=>{
+    const t=e.target&&e.target.closest?e.target.closest("[data-unlock-open]"):null;
+    if(t) showPromo();
+  });
   document.addEventListener("click",e=>{
     const b=e.target&&e.target.closest?e.target.closest("button"):null;
     if(!b||b.disabled) return;
@@ -3689,11 +3821,8 @@ function init(){
     if(b.hasAttribute("data-sound")) return;      // 音設定の切り替えは専用の音
     playSound("tap");
   });
-  $("#editionBadge").textContent=IS_FREE?"無料版":"製品版";
-  document.title="占い全部入り ― コンの占い処"+(IS_FREE?"（無料版）":"");
-  $("#bottomNav").innerHTML=NAV.map(n=>
-    '<button type="button" data-screen="'+n[0]+'" aria-label="'+n[2]+'の画面"><span class="n-icon" aria-hidden="true">'+n[1]+'</span>'+n[2]+'</button>').join("");
-  $$("#bottomNav button").forEach(b=>b.onclick=()=>goScreen(b.dataset.screen));
+  refreshEditionChrome();
+  buildNav();
   syncProfileBar();
   $("#profileSelect").onchange=e=>{
     state.activeProfileId=e.target.value; persist(); render();
@@ -3722,7 +3851,7 @@ if(typeof module!=="undefined"&&module.exports){
     shareCardModel,wrapCardLines,seasonalInfo,greeting,shouldShowOnboarding,onboardingHTML,
     ZODIAC12,branchRelation,zodiac12Result,ANGEL_DIGITS,angelNumberResult,LENORMAND,lenormandResult,
     LENORMAND9_POS,lenormand9Result,playSound,reducedMotion,FOX_ORACLE,foxOracleResult,cardBackHTML,faceCardsHTML,resultSheetHTML,
-    sanitizeHistory,recordTodayHistory,historySeries,historyHTML,STROKE_DICT,getState:()=>state};
+    sanitizeHistory,recordTodayHistory,historySeries,historyHTML,STROKE_DICT,getState:()=>state,unlockCodeValid,isUnlocked,normalizeUnlockCode,tryUnlock,methodAllowed,screenAllowed,isFree:()=>IS_FREE,navItems:()=>NAV,showPromo,unlockSettingsHTML};
 }
 </script>
 </body>

@@ -2600,10 +2600,13 @@ function matometeResults(p){
   const usedActions=new Set();
   for(const r of results){
     if(usedActions.has(r.action)){
-      for(let k=1;k<4;k++){
-        const alt=themeAction(r.theme,r.methodId+"|"+r.theme+"|"+k);
-        if(!usedActions.has(alt)){ r.action=alt; break; }
+      // 同テーマの全言い回し→他テーマの言い回しの順に、未使用の行動指針を探す
+      const pool=[];
+      for(const t of [r.theme,...THEME_NAMES.filter(x=>x!==r.theme)]){
+        pool.push(THEMES[t].action,THEME_ACTION2[t],THEME_ACTION3[t],THEME_ACTION4[t]);
       }
+      const alt=pool.find(a=>a&&!usedActions.has(a));
+      if(alt) r.action=alt;
     }
     usedActions.add(r.action);
   }
